@@ -2,12 +2,13 @@
 import hashlib
 import json
 from importlib.metadata import PackageNotFoundError, version
+import os
 from pathlib import Path
 import platform
 
 from application.cli import apply_cli_overrides, parse_args
 from application.configuration import validate_experiment_scenario
-from core.provenance import collect_map_protocols
+from core.provenance import collect_map_protocols, source_revision
 from core.scenario import load_and_expand_scenario
 
 
@@ -24,16 +25,20 @@ def software():
             versions[name] = version(name)
         except PackageNotFoundError:
             versions[name] = None
-    return {"versions": versions, "cuda_build": torch.version.cuda}
+    root = Path(__file__).resolve().parents[1]
+    return {"versions": versions, "cuda_build": torch.version.cuda,
+            "revision": source_revision(root)["commit"], "container_digest": os.getenv("MARL_CONTAINER_DIGEST")}
 
 
-def workload(spec, *, enforce=True):
+def workload(spec, config=None):
     """Hash the science and optimization settings, excluding execution layout."""
-    args = parse_args(["--scenario", spec["scenario"], "--total-steps", str(spec["steps"]),
-                       "--seed", str(spec["seeds"][0]), *spec["overrides"]])
-    config = apply_cli_overrides(load_and_expand_scenario(
-        args.scenario, overrides=args.overrides), args)
-    validate_experiment_scenario(config)
+    if config is None:
+        args = parse_args(["--scenario", spec["scenario"], "--total-steps", str(spec["steps"]),
+                           "--seed", str(spec["seeds"][0]), "--torch-threads", "1", "--no-render",
+                           *spec["overrides"]])
+        config = apply_cli_overrides(load_and_expand_scenario(
+            args.scenario, validate=False, overrides=args.overrides), args)
+        validate_experiment_scenario(config)
     maps = config["maps"]
     if any(maps[key] != ["circle_map"] for key in ("available", "train", "selection", "final_test")):
         raise ValueError("The benchmark requires the circle-track splits")
@@ -58,27 +63,38 @@ def workload(spec, *, enforce=True):
     if layout and layout != {"workers": workers, "envs_per_worker": envs, "frames": frames,
                              "rollout": update, "process": experiment.get("force_process", False)}:
         raise ValueError("Resource layout differs from the effective trainer configuration")
+    if (workers * envs > 1 or experiment.get("force_process")) and spec["resources"]["cpu"] <= workers:
+        raise ValueError("Reserve CPUs for each collector and the trainer process")
     if params["device"] != ("cuda" if spec["resources"]["gpu"] else "cpu"):
         raise ValueError("Learner device differs from the trial's GPU reservation")
     if params["collection_device"] != "cpu" or experiment["torch_threads"] != 1:
         raise ValueError("Use CPU collection and one learner CPU thread")
     if experiment.get("stop_after_steps") is not None or params["target_kl"] is not None:
         raise ValueError("Early stopping is incompatible with measured fixed-workload trials")
+    if experiment["total_steps"] != spec["steps"] or experiment["seed"] not in spec["seeds"]:
+        raise ValueError("Trainer budget or seed differs from the benchmark spec")
+    if environment.get("action_repeat", 1) != 1:
+        raise ValueError("The circle-track benchmark requires one physics step per decision")
+    if "serial" in spec["modes"] and (workers * envs != 1 or experiment.get("force_process") or
+                                      experiment.get("collection_backend", "process") != "process"):
+        raise ValueError("Serial benchmarks require sequential collection")
+    counters = dict(environment_steps=spec["steps"], physics_steps=spec["steps"], agent_steps=spec["steps"],
+                    updates=spec["steps"] // update, optimizer_steps=(spec["steps"] // batch) * params["n_epochs"])
     contract = digest({
         "environment": environment, "map_assets": map_identity, "agents": config["agents"],
         "network": config["network"], "algorithm": config["algorithm"],
         "params": {key: value for key, value in params.items() if key != "device"},
-        "budget": spec["steps"], "schedule_steps": experiment.get("schedule_steps"),
-        "warmup": experiment.get("profiling_warmup_updates", 1),
-        "profiling": {key: experiment.get(key, False) for key in (
-            "measure_stages", "measure_services", "measure_cuda_sync", "profiling_detail_samples")},
-        "evaluation": config["evaluation"], "checkpoint": config["checkpoint"],
-        "logging": config["logging"], "wandb_mode": config["wandb"].get("mode"),
-        "wandb_enabled": config["wandb"]["enabled"],
+        "experiment": {key: value for key, value in experiment.items() if key not in {
+            "name", "seed", "parallel_envs", "envs_per_worker", "force_process"}},
+        "evaluation": config["evaluation"],
+        "checkpoint": {key: value for key, value in config["checkpoint"].items() if key != "resume"},
+        "logging": config["logging"], "wandb": config["wandb"],
     })
-    if enforce and spec.get("contract") and spec["contract"] != contract:
+    if spec.get("contract") and spec["contract"] != contract:
         raise ValueError("Resolved workload differs from preflight")
-    return contract
+    if spec.get("expected_work") and spec["expected_work"] != counters:
+        raise ValueError("Expected workload counters differ from preflight")
+    return contract, counters
 
 
 def read_spec(path):

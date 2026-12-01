@@ -31,15 +31,16 @@ if [[ "$runtime" == native ]]; then
 fi
 
 maps="$(realpath "${MARL_MAPS:-$repo/maps}")"
-configs="$(realpath "${HPC_CONFIGS:-$repo/configs}")"
 outputs="$(realpath -m "${HPC_OUTPUTS:-$repo/outputs}")"
 mkdir -p "$outputs"
-[[ -r "$maps/circle_map/circle_map.yaml" && -r "$configs/config.yaml" ]] || {
-    echo 'Circle-map and Hydra configuration mounts are required' >&2
-    exit 2
-}
-binds=("$scratch:$scratch" "$maps:/opt/hpc/maps:ro" "$configs:/opt/hpc/configs:ro"
+[[ -r "$maps/circle_map/circle_map.yaml" ]] || { echo 'Circle-map input is required' >&2; exit 2; }
+binds=("$scratch:$scratch" "$maps:/opt/hpc/maps:ro"
        "$outputs:/opt/hpc/outputs" "$outputs:$outputs")
+if [[ -n "${HPC_CONFIGS:-}" ]]; then
+    configs="$(realpath "$HPC_CONFIGS")"
+    [[ -r "$configs/config.yaml" ]] || { echo 'External Hydra configuration is missing config.yaml' >&2; exit 2; }
+    binds+=("$configs:/opt/hpc/configs:ro")
+fi
 IFS=: read -ra shared <<< "${MARL_SHARED_ROOTS:-}"
 for dir in "${shared[@]}"; do
     [[ "$dir" == /* && -d "$dir" ]] || { echo "Invalid shared bind: $dir" >&2; exit 2; }
@@ -54,6 +55,12 @@ keys=(MARL_RUNTIME MARL_SCRATCH MARL_CONTAINER_DIGEST XDG_CACHE_HOME XDG_CONFIG_
 case "$runtime" in
   apptainer)
     : "${MARL_SIF:?Set MARL_SIF to the verified image path}"
+    if [[ "${HPC_VERIFY_SIF:-0}" == 1 ]]; then
+      actual="$(sha256sum "$MARL_SIF")"
+      [[ "sha256:${actual%% *}" == "${MARL_CONTAINER_DIGEST:-}" ]] || {
+        echo 'Node SIF digest differs from the allocation image' >&2; exit 2;
+      }
+    fi
     args=(exec --pwd /opt/hpc --no-mount cwd,home)
     if (( gpu )); then args+=(--nv); fi
     for bind in "${binds[@]}"; do args+=(--bind "$bind"); done

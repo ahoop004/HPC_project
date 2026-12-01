@@ -184,7 +184,8 @@ def node_check(shared, digest, check_inputs, repo, gpu=False):
     result = dict(hostname=socket.gethostname(), node_id=str(ray.get_runtime_context().get_node_id()),
                   versions=(platform.python_version(), ray.__version__, torch.__version__, version("torchrl")),
                   revision=source_revision(Path(repo), require_clean=bool(os.getenv("SLURM_JOB_ID")))["commit"],
-                  container_digest=os.getenv("MARL_CONTAINER_DIGEST"))
+                  container_digest=os.getenv("MARL_CONTAINER_DIGEST"),
+                  cpu_affinity=sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None)
     if gpu:
         devices = ray.get_runtime_context().get_accelerator_ids().get("GPU", [])
         if len(devices) != 1 or torch.cuda.device_count() != 1:
@@ -241,6 +242,7 @@ def validate(ray, output, *, repeats=0, check_inputs=(), homogeneous=False, nccl
 
     output.mkdir(parents=True, exist_ok=True)
     cluster_nodes(ray)
+    ready = time.time()
     nodes = sorted((n for n in ray.nodes() if n["Alive"]), key=lambda n: n["NodeID"])
     node_ids = [n["NodeID"] for n in nodes]
     affinity = {n: NodeAffinitySchedulingStrategy(node_id=n, soft=False) for n in node_ids}
@@ -270,10 +272,12 @@ def validate(ray, output, *, repeats=0, check_inputs=(), homogeneous=False, nccl
         checks = ray.get([cpu_task.options(scheduling_strategy=affinity[n]).remote(*arguments)
                           for n in node_ids], timeout=120)
         for check, node in zip(checks, nodes, strict=True):
+            probe = by_host.get(check["hostname"].split(".")[0])
             if (check["node_id"] != node["NodeID"] or tuple(check["versions"]) != driver_identity or
                     check["revision"] != revision or
-                    check["container_digest"] != os.getenv("MARL_CONTAINER_DIGEST")):
-                raise ValueError(f"Ray node or software identity mismatch: {check}")
+                    check["container_digest"] != os.getenv("MARL_CONTAINER_DIGEST") or
+                    (probe and check["cpu_affinity"] != probe["cpu_affinity"])):
+                raise ValueError(f"Ray node identity or CPU affinity mismatch: {check}")
         # Submit all GPU tasks at once. A barrier holds each assigned device
         # until every task on its node has started, so no GPU can be reused.
         gpu_checks = []
@@ -306,7 +310,7 @@ def validate(ray, output, *, repeats=0, check_inputs=(), homogeneous=False, nccl
                 gpu_checks.extend(placed)
     if homogeneous and len({row["model"] for row in gpu_checks}) > 1:
         raise ValueError("Primary scaling comparison requires a homogeneous GPU model")
-    atomic_json(output / "cluster_validation.json", {"checks": checks, "gpu_checks": gpu_checks,
+    atomic_json(output / "cluster_validation.json", {"checks": checks, "gpu_checks": gpu_checks, "ray_ready_unix": ready,
                 "ray_nodes": [{"id": n["NodeID"], "resources": n["Resources"]} for n in nodes]})
     if nccl:
         gpu_nodes = [node["NodeID"] for node in nodes if node["Resources"].get("GPU", 0)]

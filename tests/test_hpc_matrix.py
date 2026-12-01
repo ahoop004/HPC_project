@@ -57,6 +57,11 @@ def test_scaling_counts_allocations_and_excludes_mismatched_work():
     assert shared["strong_speedup"] == pytest.approx(20 / 12)
     assert shared["strong_efficiency"] == shared["weak_efficiency"] == pytest.approx(10 / 12)
     assert "strong_efficiency" not in mismatch and "weak_efficiency" not in mismatch
+    one_gpu = {**strong, "modes": "multigpu", "profile": "multigpu_g1"}
+    four_gpus = {**one_gpu, "profile": "multigpu_g4", "gpus_per_node": "4", "ensemble_makespan_seconds": 8}
+    scaling([one_gpu, four_gpus])
+    assert four_gpus["multigpu_speedup"] == pytest.approx(2.5)
+    assert four_gpus["multigpu_efficiency"] == pytest.approx(.625)
     repeated = [{**shared, "repetition": "2", "ensemble_makespan_seconds": 14}, {**shared, "status": "invalid"}]
     summary = next(row for row in statistics_by_profile([*rows, *repeated]) if
                    row["profile"] == "strong_n2" and row["metric"] == "ensemble_makespan_seconds")
@@ -90,6 +95,8 @@ def test_multigpu_and_combined_profiles_fit_without_cpu_oversubscription(monkeyp
     gpu = [row for row in matrix if row["modes"] == ["multigpu"]]
     assert [row["concurrency"] for row in gpu] == [1, 2, 4]
     assert {tuple(row["seeds"]) for row in gpu} == {(42, 43, 44, 45)}
+    assert {(row["workers"], row["envs_per_worker"], row["cpus_per_trial"]) for row in matrix} == {(2, 8, 6)}
+    assert gpu[-1]["max_trial_cpus_per_node"] == 24 and gpu[-1]["logical_cpu_headroom_per_node"] == 8
     assert all(not row["feasibility_error"] for row in matrix)
     assert all(row["cpus_per_trial"] * row["concurrency"] <= row["cpus_per_node"] * row["nodes"] for row in matrix)
 
@@ -109,3 +116,66 @@ def test_report_preserves_invalid_measurements_and_reads_reward_clock(tmp_path):
     assert "strong_speedup" not in rows[0]
     (tmp_path / "episode_metrics.csv").write_text("environment_steps,wall_seconds,reward\n2,1,0\n4,2,2\n")
     assert backbone_rewards(tmp_path) == [{"environment_steps": 4, "wall_seconds": 2.0, "reward": 1.0, "races": 2}]
+
+
+def test_smoke_suite_fits_and_resolves_one_training_contract(monkeypatch):
+    from application.cli import apply_cli_overrides, parse_args
+    from core.scenario import load_and_expand_scenario
+    from ray_tune_sweeps import workload
+    from submit_ppo_matrix import specification
+
+    monkeypatch.setattr(sys, "argv", ["matrix", "--suite", "smoke"])
+    args = arguments()
+    matrix = list(profiles(args, json.loads(args.config.read_text())))
+    assert all(not row["feasibility_error"] for row in matrix)
+    contracts = [workload(specification(args, {**row, "experiment_id": row["profile"]})) for row in matrix]
+    assert len({contract for contract, _ in contracts}) == 1
+    assert all(work == dict(environment_steps=2048, physics_steps=2048, agent_steps=2048,
+                            updates=4, optimizer_steps=32) for _, work in contracts)
+    row = matrix[0]
+    spec = specification(args, {**row, "experiment_id": row["profile"]})
+    spec["contract"] = contracts[0][0]
+    cli = parse_args(["--scenario", spec["scenario"], "--total-steps", str(spec["steps"]),
+                      "--seed", str(spec["seeds"][0]), "--torch-threads", "1", "--no-render", *spec["overrides"]])
+    config = apply_cli_overrides(load_and_expand_scenario(cli.scenario, overrides=cli.overrides), cli)
+    config["evaluation"]["episodes"] += 1
+    with pytest.raises(ValueError, match="Resolved workload differs from preflight"):
+        workload(spec, config=config)
+
+
+def test_host_accounting_and_timing_fallback_read_copied_attempt(tmp_path, monkeypatch):
+    from summarize_ppo_matrix import collect_accounting, run
+
+    manifest = tmp_path / "jobs.tsv"
+    manifest.write_text(
+        "profile\texperiment_id\tjob_id\tnodes\tgpus_per_node\tcpus_per_node\tworkers\t"
+        "envs_per_worker\ttrials\tmodes\troot\tfailure_reason\n"
+        "strong_n1\tstrong1\t123\t1\t1\t24\t16\t8\t4\tstrong\t/cluster/strong_n1_r1\t\n"
+    )
+    attempt = tmp_path / "runs/strong_n1_r1/attempts/124"
+    attempt.mkdir(parents=True)
+    (attempt / "allocation_timing.tsv").write_text("batch_wall_seconds\t42\nexit_code\t1\n")
+    fallback, = run(manifest)
+    assert fallback["accounting_job_id"] == "124"
+    assert fallback["allocation_seconds"] == 42 and fallback["allocation_time_source"] == "batch_wall_seconds"
+
+    def sacct(command, **kwargs):
+        assert command[:4] == ["sacct", "--parsable2", "--jobs", "123,124"]
+        from subprocess import CompletedProcess
+
+        return CompletedProcess(command, 0, stdout=(
+            "JobIDRaw|State|ExitCode|Reason|Submit|Start|End|ElapsedRaw|AllocCPUS|AllocTRES|MaxRSS\n"
+            "124|OUT_OF_MEMORY|0:125|None|2026-01-01T00:00:00|2026-01-01T00:00:30|2026-01-01T00:01:20|"
+            "50|24|cpu=24,mem=64G,gres/gpu=1,gres/gpu:a100=1|\n"
+            "124.batch||||||||||512M\n124.0||||||||||1.25G\n"
+        ))
+
+    monkeypatch.setattr("summarize_ppo_matrix.subprocess.run", sacct)
+    collect_accounting(manifest)
+    accounted, = run(manifest)
+    assert accounted["queue_seconds"] == 30 and accounted["allocation_seconds"] == 50
+    assert accounted["allocation_end"] == "2026-01-01T00:01:20"
+    assert accounted["slurm_allocated_cpus"] == 24 and accounted["slurm_allocated_gpus"] == 1
+    assert accounted["slurm_allocated_memory_bytes"] == 64 * 1024**3
+    assert accounted["slurm_max_rss_bytes"] == 1280 * 1024**2
+    assert accounted["status"] == "incomplete" and "OUT_OF_MEMORY" in accounted["failure_reason"]

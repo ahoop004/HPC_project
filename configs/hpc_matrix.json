@@ -10,7 +10,7 @@
   "gpus_per_node": 1,
   "workers": 16,
   "envs_per_worker": 8,
-  "gpu_workers": 4,
+  "gpu_workers": 2,
   "gpu_envs_per_worker": 8,
   "reserved_cpus": 4,
   "trials": 4,

@@ -186,7 +186,7 @@ probe=(--node)
 if [[ "${MARL_NATIVE_BENCHMARK:-0}" == 1 ]]; then probe+=(--native); fi
 for i in "${!NODES[@]}"; do
   node="${NODES[i]}"
-  run_on "$node" "$python_exec" scripts/hpc/validate_cluster.py "${probe[@]}" "$ATTEMPT_ROOT/hardware_${i}.json" > "$ATTEMPT_ROOT/node_resources.tmp" &
+  HPC_VERIFY_SIF=1 run_on "$node" "$python_exec" scripts/hpc/validate_cluster.py "${probe[@]}" "$ATTEMPT_ROOT/hardware_${i}.json" > "$ATTEMPT_ROOT/node_resources.tmp" &
   pending_step="$!"
   wait "$pending_step"
   pending_step=""
@@ -251,7 +251,8 @@ common_args=(--num-cpus="$CPUS_PER_NODE" --num-gpus="$GPUS_PER_NODE"
 if [[ "$ENABLE_DASHBOARD" == 1 ]]; then
   echo "Dashboard on $HEAD at http://127.0.0.1:$DASHBOARD_PORT; token file: $RAY_AUTH_TOKEN_PATH"
 fi
-ray_started="$(date +%s)"
+ray_started="$(date +%s.%N)"
+printf 'ray_launch_unix\t%s\n' "$ray_started" >> "$ATTEMPT_ROOT/allocation_timing.tsv"
 run_on "$HEAD" "$ray_exec" start \
   --head --node-ip-address="$HEAD_IP" --port="$GCS_PORT" \
   --ray-client-server-port="$CLIENT_PORT" --include-dashboard="$DASHBOARD_FLAG" \
@@ -298,7 +299,7 @@ if [[ "$PROFILE_GPU_MONITOR" == 1 ]]; then
     steps+=("$!")
   done
 fi
-printf 'ray_launch_to_driver_seconds\t%s\n' "$(( $(date +%s) - ray_started ))" >> "$ATTEMPT_ROOT/allocation_timing.tsv"
+printf 'ray_launch_to_driver_seconds\t%s\n' "$(( $(date +%s) - ${ray_started%.*} ))" >> "$ATTEMPT_ROOT/allocation_timing.tsv"
 
 run_on "$HEAD" "$python_exec" -u scripts/ray_tune_trials.py "$@" \
   > "$ATTEMPT_ROOT/driver.log" 2>&1 &

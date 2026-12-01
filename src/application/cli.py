@@ -1,5 +1,6 @@
 """CLI parsing and effective scenario validation."""
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -109,6 +110,10 @@ def main() -> None:
     except ScenarioError as exc:
         console.print_error(f"Invalid scenario after CLI overrides: {exc}")
         sys.exit(1)
+    if benchmark := os.getenv("HPC_BENCHMARK_SPEC"):
+        from scripts.ray_tune_sweeps import workload
+
+        workload(json.loads(benchmark), config=scenario)
     if scenario["experiment"].get("torch_threads") is not None:
         import torch
         if os.getenv("MARL_BENCHMARK") == "1":

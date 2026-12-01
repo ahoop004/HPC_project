@@ -135,10 +135,9 @@ def test_torchrl_value_losses_and_metrics_use_selected_loss(factory, critic_loss
     original = policy.loss_module.forward
 
     def observe(minibatch):
-        key = lambda name: ("agents", name) if policy.algorithm == "mappo" else name
         with torch.no_grad():
-            values = policy.value_module(minibatch.clone(False))[key("state_value")]
-            expected = distance_loss(values, minibatch[key("value_target")], critic_loss).mean()
+            values = policy.value_module(minibatch.clone(False))["state_value"]
+            expected = distance_loss(values, minibatch["value_target"], critic_loss).mean()
         losses = original(minibatch)
         if vf_coef:
             torch.testing.assert_close(losses["loss_critic"], vf_coef * expected)
@@ -306,8 +305,7 @@ def test_short_grouped_collector_cosine_training(algorithm, collection_backend):
     from training.algorithms import create_learner, learner_params
     from training.on_policy import OnPolicyTrainer
 
-    name = "ppo_lap_completion_pretrain" if algorithm == "ppo" else "mappo_2v2_completion_scratch"
-    scenario = load_and_expand_scenario(f"scenarios/{name}.yaml", overrides=[
+    scenario = load_and_expand_scenario("scenarios/ppo_lap_completion_pretrain.yaml", overrides=[
         "execution.params.device=cpu", "experiment.envs_per_worker=2", "experiment.total_steps=8",
         "environment.max_steps=3", "evaluation.enabled=false", "wandb.enabled=false",
         "algorithm.params.n_steps=4", "algorithm.params.n_epochs=1", "algorithm.params.batch_size=4",

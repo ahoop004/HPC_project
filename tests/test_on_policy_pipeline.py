@@ -186,10 +186,8 @@ def test_collection_devices_sync_batches_and_checkpoint_loading(
     from training.algorithms import create_learner, learner_params
     from training.on_policy import OnPolicyTrainer
 
-    scenario_name = ("mappo_2v2_completion_scratch.yaml" if algorithm == "mappo" and envs_per_worker > 1
-                     else f"{algorithm}_serial_profile.yaml")
     scenario = load_and_expand_scenario(
-        PROJECT_ROOT / "scenarios" / scenario_name, overrides=[
+        PROJECT_ROOT / "scenarios/ppo_serial_profile.yaml", overrides=[
             f"experiment.parallel_envs={workers}", "environment.max_steps=12",
             f"experiment.envs_per_worker={envs_per_worker}",
             "algorithm.params.n_steps=16", f"++algorithm.params.frames_per_batch={7 if envs_per_worker > 1 else 8}",
@@ -508,7 +506,7 @@ def test_worker_batch_reports_preserve_reset_order_and_packet_lifetime(monkeypat
     reporters = []
     for env in envs:
         reports = collection._WorkerReports(
-            env, algorithm="mappo", run_id="reports", worker=0, workers=2, episode_offset=0,
+            env, algorithm="ppo", run_id="reports", worker=0, workers=2, episode_offset=0,
             agent_options=dict(reward_mode="team_shared", team_reward_reduction="mean",
                                team_return_mode="joint", critic_mode="shared_team"),
             transitions=True, focal_id="car_0")

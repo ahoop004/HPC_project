@@ -6,12 +6,18 @@ import csv
 from datetime import datetime
 import json
 import math
+import os
 from pathlib import Path
+import re
 import statistics as stats
 import subprocess
+from tempfile import NamedTemporaryFile
 
 REPO = Path(__file__).resolve().parents[2]
 WORK = ("environment_steps", "physics_steps", "agent_steps", "optimizer_steps")
+ACCOUNTING_FILE = "slurm_accounting.psv"
+ACCOUNTING_FIELDS = "JobIDRaw,State%60,ExitCode,Reason%100,Submit,Start,End,ElapsedRaw,AllocCPUS,AllocTRES%500,MaxRSS"
+ALLOCATION_NAME = re.compile(r"(\d+)(?:_r\d+)?$")
 
 
 def csv_rows(path, delimiter=","):
@@ -45,37 +51,73 @@ def average(data):
     return stats.mean(values) if values else None
 
 
-def slurm_accounting(job):
-    result = dict(slurm_state=None, slurm_exit_code=None, slurm_reason=None, allocation_seconds=None,
-                  queue_seconds=None, accounting_error=None)
-    if not job.isdigit():
-        return result
+def run_root(record, manifest_dir):
+    root = Path(record.get("root") or REPO / "outputs" / f"ray_tune_{record['experiment_id']}")
+    copied = manifest_dir / "runs" / root.name
+    return copied if copied.is_dir() else root
+
+
+def attempt_paths(root):
+    return [p for p in (root / "attempts").glob("*") if p.is_dir() and
+            (ALLOCATION_NAME.fullmatch(p.name) or p.name.startswith("local_"))]
+
+
+def attempt_timing(attempt):
+    path = attempt / "allocation_timing.tsv"
+    return dict(line.split("\t", 1) for line in path.read_text().splitlines() if "\t" in line) if path.is_file() else {}
+
+
+def collect_accounting(manifest):
+    jobs = set()
+    for record in csv_rows(manifest, "\t"):
+        if record["job_id"].isdigit():
+            jobs.add(record["job_id"])
+        jobs.update(match[1] for path in attempt_paths(run_root(record, manifest.parent))
+                    if (match := ALLOCATION_NAME.fullmatch(path.name)))
+    if not jobs:
+        raise ValueError("The manifest and attempt directories contain no Slurm job IDs")
+    response = subprocess.run(
+        ["sacct", "--parsable2", "--jobs", ",".join(sorted(jobs)), "--format", ACCOUNTING_FIELDS],
+        text=True, capture_output=True, check=True, timeout=60, env={**os.environ, "SLURM_TIME_FORMAT": "standard"})
+    target = manifest.with_name(ACCOUNTING_FILE)
+    with NamedTemporaryFile(mode="w", dir=target.parent, delete=False) as stream:
+        stream.write(response.stdout)
+    Path(stream.name).replace(target)
+    print(f"Captured scheduler accounting for {len(jobs)} requested jobs in {target}")
+
+
+def seconds_between(start, end):
     try:
-        response = subprocess.check_output(
-            ["sacct", "-X", "-n", "-P", "-j", job, "--format=JobIDRaw,ElapsedRaw,State%40,ExitCode,Reason,Submit,Start"],
-            text=True, stderr=subprocess.STDOUT, timeout=10)
-        for line in response.splitlines():
-            identity, elapsed, state, exitcode, reason, submit, start = map(str.strip, line.split("|"))
-            if identity == job:
-                seconds = None
-                if submit and start and start != "Unknown":
-                    seconds = (datetime.fromisoformat(start) - datetime.fromisoformat(submit)).total_seconds()
-                result.update(slurm_state=state, slurm_exit_code=exitcode, slurm_reason=reason,
-                              allocation_seconds=int(elapsed), queue_seconds=seconds)
-                return result
-        result["accounting_error"] = "allocation missing from sacct"
-    except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        result["accounting_error"] = str(exc)
-    return result
+        return max(0, (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds())
+    except (ValueError, TypeError):
+        return None
 
 
-def allocation_attempt(root, job):
-    attempts = root / "attempts"
-    if job.isdigit():
-        candidates = [p for p in attempts.glob(f"{job}*") if p.name == job or p.name.startswith(job + "_r")]
-    else:
-        candidates = list(attempts.glob("local_*"))
-    return max(candidates, key=lambda p: p.stat().st_mtime) if candidates else None
+def memory_bytes(value):
+    match = re.fullmatch(r"(\d+(?:\.\d+)?)([KMGTPE]?)", value.upper())
+    return int(float(match[1]) * 1024 ** (" KMGTPE".index(match[2] or " "))) if match else None
+
+
+def nonnegative_int(value):
+    return int(value) if value.isdigit() else None
+
+
+def slurm_accounting(job, rows):
+    allocation = rows.get(job, {})
+    tres = dict(field.split("=", 1) for field in allocation.get("AllocTRES", "").split(",") if "=" in field)
+    typed_gpus = [value for key, value in tres.items() if key.startswith("gres/gpu:") and value.isdigit()]
+    gpu_count = tres.get("gres/gpu") or (str(sum(map(int, typed_gpus))) if typed_gpus else "")
+    usage = [value for identity, row in rows.items() if identity == job or identity.startswith(job + ".")
+             if (value := memory_bytes(row.get("MaxRSS", ""))) is not None]
+    return dict(slurm_state=allocation.get("State") or None, slurm_exit_code=allocation.get("ExitCode") or None,
+                slurm_reason=allocation.get("Reason") or None, slurm_submit_time=allocation.get("Submit") or None,
+                allocation_start=allocation.get("Start") or None, allocation_end=allocation.get("End") or None,
+                queue_seconds=seconds_between(allocation.get("Submit"), allocation.get("Start")),
+                allocation_seconds=nonnegative_int(allocation.get("ElapsedRaw", "")),
+                slurm_allocated_cpus=nonnegative_int(allocation.get("AllocCPUS", "") or tres.get("cpu", "")),
+                slurm_allocated_gpus=nonnegative_int(gpu_count), slurm_allocated_memory_bytes=memory_bytes(tres.get("mem", "")),
+                slurm_max_rss_bytes=max(usage, default=None),
+                accounting_error="allocation missing from host accounting" if job and not allocation else None)
 
 
 def summarize_usage(attempt, execution):
@@ -101,9 +143,9 @@ def summarize_usage(attempt, execution):
 
 
 def native_trial(result, record, root):
-    path = Path(result["training_output_dir"])
-    if not path.is_dir():
-        path = root / "trial_runs" / path.name
+    recorded = Path(result["training_output_dir"])
+    copied = root / "trial_runs" / recorded.name
+    path = copied if copied.is_dir() else recorded
     summary = read_json(path / "run_summary.json")
     if any(finite(summary.get(key)) is None or summary[key] < 0 for key in WORK):
         raise ValueError(f"Invalid native workload counters in {path}")
@@ -112,6 +154,9 @@ def native_trial(result, record, root):
             raise ValueError(f"Actual decisions differ from budget in {path}")
         if result.get("benchmark_contract") != record.get("contract"):
             raise ValueError(f"Effective workload differs from preflight in {path}")
+        expected = json.loads(record.get("expected_work") or "{}")
+        if any(summary.get(key) != value for key, value in expected.items()):
+            raise ValueError(f"Actual physics, learner or optimizer counters differ from preflight in {path}")
         if str(summary.get("perf/learner_device", "")).split(":")[0] != record["learner"]:
             raise ValueError(f"Learner device differs from the manifest in {path}")
         if summary.get("perf/collection_device") != "cpu":
@@ -141,19 +186,23 @@ def native_trial(result, record, root):
     return trial
 
 
-def allocation(record):
-    root = Path(record.get("root") or REPO / "outputs" / f"ray_tune_{record['experiment_id']}")
-    row = {**record, **slurm_accounting(record["job_id"]), "completed_trials": 0}
+def allocation(record, root, accounting):
+    attempts = [(path, attempt_timing(path)) for path in attempt_paths(root)]
+    attempts.sort(key=lambda entry: finite(entry[1].get("batch_started_unix")) or entry[0].stat().st_mtime)
+    attempt, timings = attempts[-1] if attempts else (None, {})
+    job_match = ALLOCATION_NAME.fullmatch(attempt.name) if attempt else None
+    job = job_match[1] if job_match else record["job_id"]
+    row = {**record, **slurm_accounting(job, accounting), "completed_trials": 0,
+           "accounting_job_id": job or None, "allocation_attempts": [path.name for path, _ in attempts]}
     row["gpus_total"] = int(row["nodes"]) * int(row["gpus_per_node"])
     row["cpus_total"] = int(row["nodes"]) * int(row["cpus_per_node"])
-    attempt = allocation_attempt(root, record["job_id"])
-    execution, timings, hardware, transfers = {}, {}, [], []
+    execution, hardware, transfers, validation = {}, [], [], {}
     if attempt:
         if (attempt / "execution.json").is_file():
             execution = read_json(attempt / "execution.json")
-        if (attempt / "allocation_timing.tsv").is_file():
-            timings = dict(line.split("\t", 1) for line in (attempt / "allocation_timing.tsv").read_text().splitlines())
         hardware = [read_json(path) for path in sorted(attempt.glob("hardware_*.json"))]
+        if (attempt / "cluster_validation.json").is_file():
+            validation = read_json(attempt / "cluster_validation.json")
         if (attempt / "ray_transfers.json").is_file():
             transfers = read_json(attempt / "ray_transfers.json")["samples"]
         row.update(summarize_usage(attempt, execution))
@@ -166,16 +215,25 @@ def allocation(record):
         for node in hardware
     })
     row["gpu_models"] = "; ".join(sorted(models))
-    row["allocation_seconds"] = row["allocation_seconds"] or finite(timings.get("allocation_wall_seconds") or timings.get("batch_wall_seconds"))
-    if row["queue_seconds"] is None and timings.get("slurm_submit_time") and timings.get("slurm_start_time"):
-        try:
-            row["queue_seconds"] = (datetime.fromisoformat(timings["slurm_start_time"]) -
-                                    datetime.fromisoformat(timings["slurm_submit_time"])).total_seconds()
-        except ValueError:
-            pass
+    row["allocation_time_source"] = "sacct" if row["allocation_seconds"] is not None else None
+    if row["allocation_seconds"] is None:
+        for key in ("allocation_wall_seconds", "batch_wall_seconds"):
+            if (elapsed := finite(timings.get(key))) is not None:
+                row.update(allocation_seconds=elapsed, allocation_time_source=key)
+                break
+    if row["queue_seconds"] is None:
+        row["queue_seconds"] = seconds_between(timings.get("slurm_submit_time"), timings.get("slurm_start_time"))
+    for key in ("batch_started_unix", "batch_finished_unix"):
+        row[key] = finite(timings.get(key))
+    for key, timing_key in (("slurm_submit_time", "slurm_submit_time"), ("allocation_start", "slurm_start_time")):
+        if row[key] in {None, "Unknown"}:
+            row[key] = timings.get(timing_key) or None
     for key in ("ray_launch_to_driver_seconds", "runtime_entry_seconds"):
         row[key] = finite(timings.get(key))
     row["driver_connect_seconds"] = finite(execution.get("driver_connect_seconds"))
+    launch = finite(timings.get("ray_launch_unix"))
+    ready = finite(validation.get("ray_ready_unix", execution.get("ray_ready_unix")))
+    row["ray_initialization_seconds"] = ready - launch if launch is not None and ready is not None and ready >= launch else None
     row["ensemble_makespan_seconds"] = finite(execution.get("ensemble_makespan_seconds"))
     reasons = [record["failure_reason"]] if record.get("failure_reason") else []
     if row["slurm_state"] not in {None, "COMPLETED"} or row["slurm_exit_code"] not in {None, "0:0"}:
@@ -188,6 +246,7 @@ def allocation(record):
         return row, [], [{**data, "profile": record["profile"], "repetition": record["repetition"]} for data in transfers]
 
     trials = []
+    row["trial_errors"] = []
     try:
         results = read_json(root / "results.json")
         if not isinstance(results, list) or any(not isinstance(result, dict) for result in results):
@@ -195,23 +254,31 @@ def allocation(record):
         for result in results:
             if result.get("status") != "completed" or result.get("error"):
                 reasons.append(str(result.get("error") or result.get("status") or "trial incomplete"))
+                row["trial_errors"].append(result)
                 continue
             row["completed_trials"] += 1
-            trials.append(native_trial(result, record, root))
+            try:
+                trials.append(native_trial(result, record, root))
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                reasons.append(str(exc))
+                row["trial_errors"].append({**result, "error": str(exc)})
         if row["completed_trials"] != int(record["trials"]) or len(results) != int(record["trials"]):
             reasons.append("completed trial count differs from the manifest")
         if record.get("seeds") and sorted(t["seed"] for t in trials) != sorted(map(int, record["seeds"].split(","))):
             reasons.append("training seeds differ from the manifest")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         reasons.append(str(exc))
-    if any(t.get("recovered_or_retried") for t in trials) or execution.get("restored") or int(execution.get("slurm_restart_count") or 0):
+    recovered = (any(t.get("recovered_or_retried") for t in trials) or execution.get("restored") or
+                 int(execution.get("slurm_restart_count") or 0) or len(attempts) > 1)
+    if recovered:
         reasons.append("workload used recovery or retries")
     if not row["ensemble_makespan_seconds"] or execution.get("status") != "completed":
         reasons.append("missing completed ensemble timing")
     if record.get("modes") and (len(hardware) != int(row["nodes"]) or len(row["hardware_signature"]) > 1 or len(models) > 1 or row["gpus_total"] and not models):
         reasons.append("missing allocation hardware or heterogeneous GPUs")
     complete = not reasons and bool(trials)
-    row["status"] = "valid" if complete else "incomplete" if row["completed_trials"] < int(record["trials"]) else "invalid"
+    row["status"] = ("valid" if complete else "recovered" if recovered and len(reasons) == 1 and trials else
+                     "incomplete" if row["completed_trials"] < int(record["trials"]) else "invalid")
     row["failure_reason"] = "; ".join(dict.fromkeys(reasons))
     for metric in ("environment_steps_per_second", "steady_environment_steps_per_second", "physics_steps_per_second",
                    "learner_samples_per_second", "optimizer_steps_per_second", "elapsed_seconds", "steady_elapsed_seconds",
@@ -219,6 +286,7 @@ def allocation(record):
         row[metric] = average(t.get(f"perf/{metric}") for t in trials)
     for metric in ("learner_total", "learner_trainable", "learner_frozen"):
         row[metric] = average(t.get(metric) for t in trials)
+    row["trainer_wall_seconds"] = average(t.get("trainer_wall_seconds") for t in trials)
     if trials:
         row.update({key: sum(t[key] for t in trials) for key in WORK})
         row["collector_processes_per_trial"] = average(t.get("perf/collector_processes") for t in trials)
@@ -226,7 +294,10 @@ def allocation(record):
         row["aggregate_decisions_per_second"] = row["environment_steps"] / row["ensemble_makespan_seconds"]
         if row["allocation_seconds"]:
             for resource in ("cpu", "gpu"):
-                hours = row[f"{resource}s_total"] * row["allocation_seconds"] / 3600
+                amount = row[f"slurm_allocated_{resource}s"]
+                if amount is None:
+                    amount = row[f"{resource}s_total"]
+                hours = amount * row["allocation_seconds"] / 3600
                 row[f"allocated_{resource}_hours"] = hours
                 row[f"decisions_per_allocated_{resource}_hour"] = row["environment_steps"] / hours if hours else None
     return row, trials, []
@@ -306,10 +377,11 @@ METRICS = (*(f"{mode}_matched_throughput" for mode in ("serial", "multicore", "h
            "multicore_collector_efficiency", "hybrid_collector_efficiency",
            "multigpu_speedup", "multigpu_efficiency", "combined_strong_speedup", "combined_strong_efficiency",
            "combined_weak_efficiency", "ensemble_makespan_seconds", "allocation_seconds", "queue_seconds", "runtime_entry_seconds",
-           "ray_launch_to_driver_seconds", "driver_connect_seconds", "aggregate_decisions_per_second",
+           "ray_initialization_seconds", "ray_launch_to_driver_seconds", "driver_connect_seconds", "aggregate_decisions_per_second",
            "environment_steps_per_second", "steady_environment_steps_per_second", "physics_steps_per_second",
            "learner_samples_per_second", "optimizer_steps_per_second", "strong_time_seconds", "strong_speedup", "strong_efficiency",
-           "weak_normalized_time", "weak_efficiency", "training_wall_seconds", "affinity_cpu_percent", "gpu_util_percent", "job_memory_bytes",
+           "weak_normalized_time", "weak_efficiency", "trainer_wall_seconds", "training_wall_seconds",
+           "affinity_cpu_percent", "gpu_util_percent", "job_memory_bytes",
            "gpu_memory_used_mib", "gpu_memory_util_percent", "ray_object_store_bytes", "ray_spilled_bytes_total",
            "ray_restored_bytes_total", "elapsed_seconds", "steady_elapsed_seconds", "decisions_per_allocated_cpu_hour",
            "decisions_per_allocated_gpu_hour", "learner_total", "learner_trainable", "learner_frozen",
@@ -390,6 +462,8 @@ def figures(out, stats_rows, trials, transfers):
         ("weak_time", "Weak scaling normalized execution time", "Tₚ / T₁", "weak_normalized_time", "weak", "nodes"),
         ("weak_efficiency", "Weak scaling efficiency", "T₁ / Tₚ", "weak_efficiency", "weak", "nodes"),
         ("multigpu", "Single-node independent GPU trials", "Decisions/s", "multigpu_matched_throughput", "multigpu", "gpus_per_node"),
+        ("multigpu_speedup", "Single-node independent GPU trial speedup", "T₁ / Tₚ", "multigpu_speedup", "multigpu", "gpus_per_node"),
+        ("multigpu_efficiency", "Single-node GPU scaling efficiency", "T₁ / (p × Tₚ)", "multigpu_efficiency", "multigpu", "gpus_per_node"),
         ("combined_strong", "Multi-node and multi-GPU ensemble speedup", "T₁ / Tₚ", "combined_strong_speedup", "combined", "nodes"),
         ("combined_weak", "Multi-node and multi-GPU weak scaling", "T₁ / Tₚ", "combined_weak_efficiency", "combined", "nodes"),
         ("aggregate_throughput", "Allocation ensemble throughput", "Decisions/s", "aggregate_decisions_per_second", None, None),
@@ -399,12 +473,12 @@ def figures(out, stats_rows, trials, transfers):
         ("cpu_efficiency", "CPU allocation efficiency", "Decisions/CPU-hour", "decisions_per_allocated_cpu_hour", None, None),
         ("gpu_efficiency", "GPU allocation efficiency", "Decisions/GPU-hour", "decisions_per_allocated_gpu_hour", None, None),
     ):
-        plot(name, title, units, metric, mode=mode, x=x, ideal=name in {"strong_speedup", "combined_strong"})
+        plot(name, title, units, metric, mode=mode, x=x, ideal=name in {"strong_speedup", "combined_strong", "multigpu_speedup"})
 
     groups = defaultdict(list)
     valid_profiles = {r["profile"] for r in stats_rows}
     for trial in trials:
-        if trial["profile"] not in valid_profiles:
+        if trial["profile"] not in valid_profiles or trial["allocation_status"] != "valid":
             continue
         for key, value in trial.items():
             if key.startswith("perf/stages/steady/") and key.endswith("_seconds"):
@@ -425,7 +499,7 @@ def figures(out, stats_rows, trials, transfers):
     for clock, label in (("environment_steps", "Environment decisions"), ("wall_seconds", "Training wall time (s)")):
         fig, ax = plt.subplots(figsize=(9, 4.8), layout="constrained")
         for trial in trials:
-            if trial["profile"] != "backbone":
+            if trial["profile"] != "backbone" or trial["allocation_status"] not in {"valid", "recovered"}:
                 continue
             points = backbone_rewards(Path(trial["training_output_dir"]))
             points = sorted((row[clock], row["reward"]) for row in points if row.get(clock) is not None)
@@ -474,9 +548,11 @@ def run(manifest, *, output=None, make_figures=False):
     out = output or manifest.parent
     out.mkdir(parents=True, exist_ok=True)
     rows, trials, transfers = [], [], []
+    snapshot = manifest.with_name(ACCOUNTING_FILE)
+    accounting = {row["JobIDRaw"]: row for row in csv_rows(snapshot, "|")} if snapshot.is_file() else {}
     for record in csv_rows(manifest, "\t"):
         try:
-            row, native, samples = allocation(record)
+            row, native, samples = allocation(record, run_root(record, manifest.parent), accounting)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             row, native, samples = {**record, "status": "invalid", "failure_reason": str(exc)}, [], []
         rows.append(row)
@@ -490,14 +566,14 @@ def run(manifest, *, output=None, make_figures=False):
     save_csv(out / "repetitions.csv", repetitions)
     save_csv(out / "ray_transfers.csv", transfers)
     reward = [{**row, "seed": trial["seed"], "repetition": trial["repetition"]}
-              for trial in trials if trial["profile"] == "backbone" and trial["allocation_status"] == "valid"
+              for trial in trials if trial["profile"] == "backbone" and trial["allocation_status"] in {"valid", "recovered"}
               for row in backbone_rewards(Path(trial["training_output_dir"]))]
     save_csv(out / "backbone_rewards.csv", reward)
     (out / "summary.json").write_text(json.dumps(
         {"allocations": rows, "trials": trials, "repetitions": repetitions, "ray_transfers": transfers, "backbone_rewards": reward},
         indent=2, allow_nan=False) + "\n")
     if make_figures:
-        figures(out, repetitions, [t for t in trials if t["allocation_status"] == "valid"], transfers)
+        figures(out, repetitions, trials, transfers)
     print(f"{sum(r['status'] == 'valid' for r in rows)}/{len(rows)} valid allocations. Reports in {out}")
     return rows
 
@@ -507,5 +583,12 @@ if __name__ == "__main__":
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--figures", action="store_true")
+    parser.add_argument("--collect-accounting", action="store_true", help="Snapshot sacct on the Slurm host and exit")
     args = parser.parse_args()
-    run(args.manifest.resolve(), output=args.output, make_figures=args.figures)
+    if args.collect_accounting:
+        try:
+            collect_accounting(args.manifest.resolve())
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise SystemExit(getattr(exc, "stderr", None) or str(exc)) from exc
+    else:
+        run(args.manifest.resolve(), output=args.output, make_figures=args.figures)

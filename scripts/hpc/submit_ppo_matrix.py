@@ -72,7 +72,7 @@ def profiles(args, config):
     workers = args.workers or (2 if smoke else config["workers"])
     envs = args.envs_per_worker or (1 if smoke else config["envs_per_worker"])
     cpus = args.cpus_per_node or (8 if smoke else config["cpus_per_node"])
-    single_cpus = args.single_cpus or (8 if smoke else config["single_cpus"])
+    single_cpus = args.single_cpus or (16 if smoke else config["single_cpus"])
     total = args.trials or (2 if smoke else config["trials"])
     reserved = config["reserved_cpus"]
     seeds = config["seeds"]
@@ -100,9 +100,14 @@ def profiles(args, config):
         concurrency = min(trials, n * slots) if concurrent is None else concurrent
         if concurrency > n * slots:
             errors.append(f"Need {concurrency} simultaneous trials, only {n * slots} fit")
+        if mode == "weak" and slots != config["weak_trials_per_node"]:
+            errors.append(f"Weak scaling requires exactly {config['weak_trials_per_node']} trial slots per node to fill every node")
+        active_per_node = min(concurrency, slots)
         row = dict(profile=name, modes=[mode], algorithm="ppo", learner=device, runtime=args.runtime,
                    nodes=n, cpus_per_node=c, gpus_per_node=g, workers=w, envs_per_worker=e,
                    trials=trials, seeds=seeds[:trials], cpus_per_trial=per_trial, concurrency=concurrency,
+                   max_trial_cpus_per_node=active_per_node * per_trial,
+                   logical_cpu_headroom_per_node=c - active_per_node * per_trial,
                    validation=validation, native=native, process=process,
                    feasibility_error="; ".join(errors))
         if mode in {"strong", "weak"}:
@@ -121,15 +126,15 @@ def profiles(args, config):
         if mode in modes and learner in {"both", device}:
             for count in collector_counts:
                 add(f"{mode}_{count}", mode, device, 1, single_cpus, int(learner != "cpu"),
-                    count, 1, native=True)
+                    count, args.envs_per_worker or 1, native=True)
     for mode in ("density", "layout"):
         if mode in modes:
             layouts = ([(workers, e) for e in config["densities"]] if mode == "density" else config["layouts"])
             for w, e in layouts:
                 add(f"{mode}_{w}x{e}", mode, ensemble_device, 1, single_cpus,
                     int(ensemble_device == "cuda"), w, e, native=True)
-    gpu_workers = args.gpu_workers or (2 if smoke else config["gpu_workers"])
-    gpu_envs = args.gpu_envs_per_worker or (1 if smoke else config["gpu_envs_per_worker"])
+    gpu_workers = config["gpu_workers"]
+    gpu_envs = config["gpu_envs_per_worker"]
     if "multigpu" in modes and learner != "cpu":
         gpu_counts = args.gpu_counts or ([1, 2] if smoke else config["gpu_counts"])
         for g in gpu_counts:
@@ -179,7 +184,7 @@ def profiles(args, config):
 
 
 def specification(args, row):
-    is_backbone = row["profile"] == "backbone"
+    is_backbone = row["profile"] == "backbone" and args.production_updates is None
     production = row["scenario"].endswith("ppo_backbone.yaml")
     schedule = args.schedule_steps or (15155200 if production and not is_backbone else None)
     checkpoint = args.checkpoint_steps or (819200 if production else 2 * row["n_steps"])
@@ -191,8 +196,8 @@ def specification(args, row):
         "algorithm.params.n_steps": row["n_steps"], "algorithm.params.frames_per_batch": row["frames_per_batch"],
         "algorithm.params.batch_size": row["batch_size"], "algorithm.params.n_epochs": row["epochs"],
         "execution.params.device": row["learner"], "execution.params.collection_device": "cpu",
-        "checkpoint.every_steps": checkpoint, "evaluation.enabled": is_backbone,
-        "++logging.physics_episodes": is_backbone, "wandb.enabled": args.wandb_mode != "disabled",
+        "checkpoint.every_steps": checkpoint, "evaluation.enabled": production,
+        "++logging.physics_episodes": production, "wandb.enabled": args.wandb_mode != "disabled",
         "wandb.mode": "offline" if args.wandb_mode == "disabled" else args.wandb_mode,
     }
     return dict(experiment_id=row["experiment_id"], scenario=row["scenario"], steps=row["steps"], seeds=row["seeds"],
@@ -222,6 +227,8 @@ def launch(args, row, path, out):
                MARL_HOMOGENEOUS_GPUS="1",
                MARL_VALIDATE_ONLY=str(int(row["validation"])), MARL_NATIVE_BENCHMARK=str(int(row["native"])),
                MARL_RAY_TRANSFERS=str(args.transfer_repeats if row["validation"] else 0))
+    if args.runtime == "apptainer" and os.getenv("MARL_CONTAINER_DIGEST"):
+        env["MARL_CONTAINER_DIGEST"] = os.environ["MARL_CONTAINER_DIGEST"]
     command.append("scripts/hpc/ray_tune.sbatch")
     if path is not None:
         env["MARL_EXPECTED_BENCHMARK_SPEC_SHA"] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -235,8 +242,10 @@ def main():
     if not re.fullmatch(r"[A-Za-z0-9_-]+", args.tag):
         raise ValueError("Use letters, numbers, hyphens and underscores in --tag")
     if any(value is not None and value < 1 for value in (
-            args.repetitions, args.production_updates, args.checkpoint_steps, args.schedule_steps, args.transfer_repeats)):
-        raise ValueError("Repetitions, intervals and production updates must be positive")
+            args.repetitions, args.production_updates, args.checkpoint_steps, args.schedule_steps, args.transfer_repeats,
+            args.cpus_per_node, args.single_cpus, args.workers, args.envs_per_worker, args.gpu_workers,
+            args.gpu_envs_per_worker, args.trials, args.weak_trials_per_node)):
+        raise ValueError("Counts, repetitions, intervals and production updates must be positive")
     if args.production_updates is not None and args.steps is not None:
         raise ValueError("Choose --production-updates or --steps")
     if args.submit:
@@ -244,6 +253,16 @@ def main():
             raise ValueError("sbatch unavailable")
         if subprocess.check_output(["git", "status", "--porcelain"], text=True).strip():
             raise ValueError("Submit from a clean source checkout")
+    if args.runtime == "apptainer" and not args.plan_only:
+        image = os.getenv("MARL_SIF")
+        if not image:
+            raise ValueError("Set MARL_SIF to the container image before preflight")
+        with Path(image).open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if os.getenv("MARL_CONTAINER_DIGEST", digest).removeprefix("sha256:") != digest:
+            raise ValueError("SIF digest differs from MARL_CONTAINER_DIGEST")
+        os.environ["MARL_CONTAINER_DIGEST"] = "sha256:" + digest
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() if not args.plan_only else None
     rows = list(profiles(args, json.loads(args.config.read_text())))
     out = args.output_root.resolve() / args.tag
     out.mkdir(parents=True, exist_ok=False)
@@ -276,13 +295,16 @@ def main():
             elif path:
                 identity = json.loads(report.read_text())
                 row.update(preflight_status="passed", contract=identity.pop("contract"),
+                           expected_work=json.dumps(identity.pop("expected_work"), sort_keys=True),
                            software=json.dumps(identity, sort_keys=True))
                 if row["learner"] == "cuda" and identity["cuda_build"] is None:
                     row.update(preflight_status="failed", failure_reason="The runtime uses a CPU-only PyTorch build")
+                if identity["revision"] != revision:
+                    row.update(preflight_status="failed", failure_reason="Runtime and checkout revisions differ")
                 if not row["native"] and identity["versions"]["ray"] is None:
                     row.update(preflight_status="failed", failure_reason="Ray Tune is missing from the runtime")
                 spec = specification(args, row)
-                spec.update(contract=row["contract"], software=identity)
+                spec.update(contract=row["contract"], software=identity, expected_work=json.loads(row["expected_work"]))
                 path.write_text(json.dumps(spec, indent=2) + "\n")
                 argv, env = launch(args, row, path, out)
             else:
@@ -293,7 +315,8 @@ def main():
         prepared = list(pool.map(prepare, rows))
     fields = ("profile experiment_id job_id nodes gpus_per_node cpus_per_node workers envs_per_worker "
               "trials steps_per_trial suite modes learner algorithm scenario runtime repetition seeds "
-              "cpus_per_trial concurrency root contract software preflight_status failure_reason spec command").split()
+              "cpus_per_trial concurrency max_trial_cpus_per_node logical_cpu_headroom_per_node root contract "
+              "expected_work software preflight_status failure_reason spec command").split()
     manifest = out / "jobs.tsv"
     failures = [row["profile"] for row, _, _ in prepared if row["preflight_status"] == "failed"]
     with manifest.open("w", newline="") as stream:

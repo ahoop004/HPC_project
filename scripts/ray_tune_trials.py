@@ -203,6 +203,7 @@ class Metrics:
         summary = json.loads((out / "run_summary.json").read_text())
         self.progress(summary)
         self.values.update({k: v for k, v in scalars(summary).items() if k.startswith("perf/")})
+        return summary
 
 
 def stop_group(process):
@@ -381,8 +382,11 @@ def trial(config, *, native=False):
 
         gpu_ids = ray.get_gpu_ids()
         expected = spec["resources"]["gpu"]
-        if len(gpu_ids) != expected or (expected and not os.getenv("CUDA_VISIBLE_DEVICES")):
+        visible = (os.getenv("CUDA_VISIBLE_DEVICES") or "").split(",") if expected else []
+        if len(gpu_ids) != expected or (expected and (len(visible) != expected or not all(visible))):
             raise RuntimeError(f"Expected {expected} allocated GPUs, received {gpu_ids}")
+        if software() != spec["software"]:
+            raise ValueError("Ray worker software differs from benchmark preflight")
 
     run_id = f"{spec['experiment_id']}_s{seed}"
     out = root / "trial_runs" / f"s{seed}"
@@ -409,6 +413,7 @@ def trial(config, *, native=False):
             command += ["--resume", str(latest)]
         env = {**os.environ, "RAY_TUNE_ATTEMPT_PATH": str(attempt),
                "PYTHONUNBUFFERED": "1", "WANDB_DIR": str(out), "MARL_BENCHMARK": "1",
+               "HPC_BENCHMARK_SPEC": json.dumps(spec),
                "MARL_SERIAL_CPU": str(int("serial" in spec["modes"]))}
         if not spec["resources"]["gpu"]:
             env["CUDA_VISIBLE_DEVICES"] = ""
@@ -416,6 +421,7 @@ def trial(config, *, native=False):
             "hostname": socket.gethostname(), "seed": seed, "command": command,
             "slurm_job_id": os.getenv("SLURM_JOB_ID"),
             "resources_per_trial": spec["resources"],
+            "cpu_affinity": sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
             "cuda_visible_devices": env.get("CUDA_VISIBLE_DEVICES"),
         })
         journal = out / "ray_report_state.json"
@@ -452,13 +458,14 @@ def trial(config, *, native=False):
             from agents.common.checkpoints import read_checkpoint
 
             metrics.poll()
-            metrics.summary(out)
+            summary = metrics.summary(out)
             final = read_checkpoint(out / "final.pt")
             latest_payload = read_checkpoint(latest)
-            if (metrics.values.get("environment_steps") != spec["steps"]
-                    or final["metadata"]["progress"]["environment_steps"] != spec["steps"]
-                    or (latest_payload.get("training") or {}).get("progress", {}).get("environment_steps") != spec["steps"]):
-                raise ValueError("The actual decision count differs from the benchmark budget")
+            for counters in (summary, final["metadata"]["progress"], latest_payload["training"]["progress"]):
+                mismatches = {key: (counters.get(key), expected) for key, expected in spec["expected_work"].items()
+                              if counters.get(key) != expected}
+                if mismatches:
+                    raise ValueError(f"Actual workload counters differ from the benchmark budget: {mismatches}")
             if any(payload["metadata"]["provenance"].get("run_id") != run_id
                    for payload in (final, latest_payload)):
                 raise ValueError("Checkpoint identity differs from the benchmark trial")
@@ -564,7 +571,7 @@ def run_allocation(args, spec, root):
             validate_capacity(resources, nodes)
             if trial_slots(resources, nodes) < spec["concurrency"]:
                 raise ValueError("The allocation cannot provide the planned trial concurrency")
-            record.update(nodes=nodes, ray_node_count=len(nodes), resources_per_trial=resources,
+            record.update(nodes=nodes, ray_node_count=len(nodes), resources_per_trial=resources, ray_ready_unix=time.time(),
                           driver_connect_seconds=time.monotonic() - connect)
             if address == "local":
                 from hpc.validate_cluster import hardware
@@ -633,9 +640,11 @@ def main():
             or args.poll_interval <= 0 or args.max_failures < 0):
         parser.error("Choose a nonnegative finite timeout, positive poll interval, and nonnegative retries")
     spec = read_spec(args.spec)
-    spec["contract"] = workload(spec)
-    if spec.get("software") and spec["software"] != software():
+    spec["contract"], spec["expected_work"] = workload(spec)
+    runtime_software = software()
+    if spec.get("software") and spec["software"] != runtime_software:
         raise ValueError("Runtime software differs from benchmark preflight")
+    spec["software"] = runtime_software
     allocation = args.cluster_nodes, args.cpus_per_node, args.gpus_per_node
     if any(value is not None for value in allocation):
         if None in allocation or args.cluster_nodes < 1 or args.cpus_per_node < 1 or args.gpus_per_node < 0:
@@ -644,7 +653,8 @@ def main():
         if trial_slots(spec["resources"], nodes) < spec["concurrency"]:
             raise ValueError("Requested concurrency exceeds allocation capacity")
     if args.preflight_report:
-        atomic_json(args.preflight_report, {"contract": spec["contract"], **software()})
+        atomic_json(args.preflight_report, {"contract": spec["contract"], "expected_work": spec["expected_work"],
+                                           **runtime_software})
     if args.preflight_only:
         print(f"Preflight passed for {spec['experiment_id']} ({len(spec['seeds'])} trials)")
     elif args.root is None:
