@@ -60,9 +60,8 @@ is their accumulated bonus, not the mean/sum of individual rewards. The adapter
 preserves current mapping: individual mode uses individual rewards; team_shared
 uses their sum or their sum divided by the configured team size, then adds the
 shared bonus once. Inactive teammates contribute zero to that fixed denominator.
-Keep the current restrictions on team terms and joint returns (2v2 MAPPO,
-shared_team critic, team_shared rewards, joint returns, action_repeat=1); this
-contract does not authorize relaxing scenario validation.
+Shared rewards remain available to simulator callers. The PPO application
+uses individual rewards.
 
 AgentDecision flags preserve RaceEnv's per-agent terminated/truncated signals
 across executed substeps. Physical finish, collision, and boundary failure are
@@ -80,9 +79,7 @@ controllers and report physical facts, with zero actor samples. Adapters must
 handle this explicitly when translating to a library's episode lifecycle; they
 must not silently change the scenario's ending policy. A collector budget or
 rollout cut is not a task termination/truncation. Per-agent GAE bootstraps at a
-truncation and stops recurrence across the reset. Existing joint team GAE instead
-ends when no learner can act (including the finite race timeout), even if fixed
-opponents remain; this stays a learner responsibility.
+truncation and stops recurrence across the reset.
 
 Reset and published data
 ------------------------

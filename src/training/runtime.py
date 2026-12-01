@@ -57,8 +57,7 @@ def seed_process(seed):
 def preserve_random_state():
     numpy_state, python_state = np.random.get_state(), random.getstate()
     torch_state = torch.random.get_rng_state()
-    cuda_devices = ([torch.cuda.current_device()] if torch.distributed.is_initialized()
-                    else range(torch.cuda.device_count())) if torch.cuda.is_initialized() else ()
+    cuda_devices = range(torch.cuda.device_count()) if torch.cuda.is_initialized() else ()
     cuda_states = [(device, torch.cuda.get_rng_state(device)) for device in cuda_devices]
     try:
         yield
@@ -68,22 +67,6 @@ def preserve_random_state():
         torch.random.set_rng_state(torch_state)
         for device, state in cuda_states:
             torch.cuda.set_rng_state(state, device)
-
-
-@contextmanager
-def use_inference_rng(generator):
-    """Lend a private stream to Torch distributions that sample the default generator."""
-    device = generator.device
-    if device.type == "cuda":
-        with torch.random.fork_rng(devices=[device]):
-            torch.cuda.set_rng_state(generator.get_state(), device)
-            yield
-            generator.set_state(torch.cuda.get_rng_state(device))
-    else:
-        with torch.random.fork_rng(devices=[]):
-            torch.random.set_rng_state(generator.get_state())
-            yield
-            generator.set_state(torch.random.get_rng_state())
 
 
 @contextmanager

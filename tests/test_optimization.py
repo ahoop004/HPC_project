@@ -19,7 +19,6 @@ from core.provenance import collect_map_protocols
 from core.scenario import ScenarioError, load_and_expand_scenario
 from loggers.wandb_logger import WandbLogger
 from test_torchrl_ppo import agent, rollout, trainer, Capture
-from test_torchrl_mappo import learner, transition, IDS
 from training.algorithms import resolve_training_params
 from training.hooks import CheckpointHook, WandbHook
 
@@ -36,42 +35,9 @@ def batch(policy):
                                    "done": torch.zeros(4, 1, dtype=torch.bool),
                                    "terminated": torch.zeros(4, 1, dtype=torch.bool)}, [4])
         return data
-    return torch.stack([transition(policy, IDS, i, i + 1, terminal=i == 1) for i in range(2)])
 
 
-@pytest.mark.parametrize("mode", ["shared", "independent", "lora"])
-@pytest.mark.parametrize("device", ["cpu", "cuda"])
-def test_entropy_only_preserves_quadrature_gradients_and_checkpoint_keys(mode, device, monkeypatch):
-    from agents.common.networks import Actor, route_actor
-
-    if device == "cuda" and not torch.cuda.is_available():
-        pytest.skip("CUDA unavailable")
-    actor = route_actor(Actor(1, 2, [4]), IDS,
-                        actor_mode="independent" if mode == "independent" else "shared",
-                        lora_config={"mode": "per_agent", "rank": 1} if mode == "lora" else None).to(device)
-    indices = {"adapter_indices": torch.tensor([0, 1, 0, 1], device=device)} if mode != "shared" else {}
-    observations = torch.tensor([[-100.], [-1.], [1.], [100.]], device=device)
-    parameters = [p for p in actor.parameters() if p.requires_grad]
-    keys = set(actor.state_dict())
-    for log_std in (-10., -5., 0., 2., 5.):
-        with torch.no_grad():
-            for name, parameter in actor.named_parameters():
-                if name.endswith("log_std"):
-                    parameter.fill_(log_std)
-                if name.endswith("net.2.bias"):
-                    parameter.copy_(torch.tensor([-20., 20.], device=device))
-        raw = torch.tensor([[-100., 100.]], device=device).expand(4, -1)
-        _, expected = actor.evaluate_actions(observations, raw.tanh(), raw, **indices)
-        expected_gradients = torch.autograd.grad(expected.mean(), parameters)
-        actual = actor.entropy(observations, **indices)
-        actual_gradients = torch.autograd.grad(actual.mean(), parameters)
-        torch.testing.assert_close((actual, actual_gradients), (expected, expected_gradients), rtol=0, atol=0)
-    monkeypatch.setattr(actor, "_log_prob", lambda *args: pytest.fail("entropy scored actions"))
-    actor.entropy(observations, **indices)
-    assert set(actor.state_dict()) == keys
-
-
-@pytest.mark.parametrize("factory", [agent, learner], ids=["ppo", "mappo"])
+@pytest.mark.parametrize("factory", [agent], ids=["ppo"])
 def test_unused_explained_variance_changes_only_diagnostic_output(factory):
     policy = factory()
     data = batch(policy)
@@ -91,7 +57,7 @@ def test_unused_explained_variance_changes_only_diagnostic_output(factory):
     torch.testing.assert_close(gradients[0], gradients[1], rtol=0, atol=0)
 
 
-@pytest.mark.parametrize("factory", [agent, learner], ids=["ppo", "mappo"])
+@pytest.mark.parametrize("factory", [agent], ids=["ppo"])
 @pytest.mark.parametrize("device", ["cpu", "cuda"])
 @pytest.mark.parametrize("optimizer,kwargs", [
     ("adam", {"betas": [0.8, 0.95], "eps": 1e-7, "weight_decay": 0.01, "amsgrad": True}),
@@ -114,7 +80,7 @@ def test_registered_optimizers_update_both_learners(factory, optimizer, kwargs, 
     assert all(math.isfinite(value) for value in metrics.values())
 
 
-@pytest.mark.parametrize("factory", [agent, learner], ids=["ppo", "mappo"])
+@pytest.mark.parametrize("factory", [agent], ids=["ppo"])
 @pytest.mark.parametrize("schedule,progress,expected", [
     ("constant", 0.5, 1e-3),
     ("linear", 0, 1e-3), ("linear", 0.25, 7.75e-4), ("linear", 1, 1e-4),
@@ -130,7 +96,7 @@ def test_budget_schedules_have_correct_endpoints_and_curve(factory, schedule, pr
     assert policy.scheduler is None
 
 
-@pytest.mark.parametrize("factory", [agent, learner], ids=["ppo", "mappo"])
+@pytest.mark.parametrize("factory", [agent], ids=["ppo"])
 @pytest.mark.parametrize("schedule,kwargs,rates", [
     ("StepLR", {"step_size": 2, "gamma": 0.5}, [1e-3, 1e-3, 5e-4]),
     ("ExponentialLR", {"gamma": 0.5}, [1e-3, 5e-4, 2.5e-4]),
@@ -159,7 +125,7 @@ def test_kl_gate_with_no_optimizer_work_does_not_advance_scheduler():
     assert policy.scheduler.last_epoch == 0
 
 
-@pytest.mark.parametrize("factory", [agent, learner], ids=["ppo", "mappo"])
+@pytest.mark.parametrize("factory", [agent], ids=["ppo"])
 @pytest.mark.parametrize("critic_loss", ["l2", "l1", "smooth_l1"])
 @pytest.mark.parametrize("vf_coef", [0, 0.5])
 def test_torchrl_value_losses_and_metrics_use_selected_loss(factory, critic_loss, vf_coef):
@@ -332,55 +298,7 @@ def test_resume_rejects_training_budget_changes_and_partial_contracts(tmp_path):
             agent(**options).resume_training(broken)
 
 
-@pytest.mark.parametrize("mode", ["shared", "independent", "lora"])
-@pytest.mark.parametrize("schedule", ["cosine", "step"])
-def test_mappo_adamw_resume_and_lora_trainable_parameter_ownership(tmp_path, mode, schedule):
-    from agents.common.ppo_policy import PPOPolicy
-    from agents.torchrl_mappo import TorchRLMAPPOAgent
-    from test_native_torchrl_env import team_task
-    from test_torchrl_mappo import params, BOUNDS
-    from training.on_policy import OnPolicyTrainer
-
-    options = params(hidden_dims=[4], n_steps=2, optimizer="adamw", critic_loss="smooth_l1",
-                     actor_mode="shared" if mode == "lora" else mode,
-                     learning_rate=1e-3, lr_schedule=schedule,
-                     learning_rate_end=1e-4 if schedule == "cosine" else None,
-                     lr_scheduler_kwargs={"step_size": 1, "gamma": 0.5} if schedule == "step" else {})
-    if mode == "lora":
-        options["lora"] = {"mode": "per_agent", "rank": 1, "train_log_std": False, "per_agent_log_std": True}
-        source = tmp_path / "source.pt"
-        PPOPolicy(1, *BOUNDS, {"hidden_dims": [4], "device": "cpu"}).save_checkpoint(source)
-    events = {3: ((), True, (), (*IDS, "car_2", "car_3"))}
-    task = team_task(events)
-    policy = TorchRLMAPPOAgent(1, task.state_space().shape[0], *BOUNDS, IDS, options)
-    if mode == "lora":
-        policy.initialize_from_checkpoint(source, scope="actor_only")
-    frozen = {id(p) for p in policy.actor.parameters() if not p.requires_grad}
-    trainable = {id(p) for module in (policy.actor, policy.critic) for p in module.parameters() if p.requires_grad}
-    optimized = {id(p) for group in policy.optimizer.param_groups for p in group["params"]}
-    assert optimized == trainable and not (optimized & frozen)
-    if mode == "lora":
-        assert frozen
-        base = deepcopy(policy.actor.net.state_dict())
-    training = OnPolicyTrainer(task, policy, hooks=[Stop(False), CheckpointHook(policy, tmp_path, save_every_steps=2)])
-    training.train(total_steps=5)
-    new_task = team_task(events)
-    recovered = TorchRLMAPPOAgent(1, new_task.state_space().shape[0], *BOUNDS, IDS, options)
-    state, _ = recovered.resume_training(tmp_path / "latest.pt")
-    assert recovered.optimizer.state_dict()["param_groups"] == policy.optimizer.state_dict()["param_groups"]
-    if schedule == "step":
-        assert recovered.scheduler.state_dict() == policy.scheduler.state_dict()
-    capture = Capture(False)
-    continued = OnPolicyTrainer(new_task, recovered, hooks=[capture])
-    continued.restore_training_state(state)
-    continued.train(total_steps=5)
-    assert continued.collected_steps == 5
-    if mode == "lora":
-        for key, value in recovered.actor.net.state_dict().items():
-            torch.testing.assert_close(value, base[key], rtol=0, atol=0)
-
-
-@pytest.mark.parametrize("algorithm", ["ppo", "mappo"])
+@pytest.mark.parametrize("algorithm", ["ppo"])
 @pytest.mark.parametrize("collection_backend", ["process", "centralized"])
 def test_short_grouped_collector_cosine_training(algorithm, collection_backend):
     from core.configuration import PROJECT_ROOT

@@ -1,0 +1,17 @@
+# @package _global_
+defaults:
+- ppo_lap_completion_pretrain
+- _self_
+experiment:
+  name: ppo_backbone
+  total_steps: 15155200
+  parallel_envs: 16
+  envs_per_worker: 8
+  measure_services: true
+checkpoint:
+  every_steps: 819200
+evaluation:
+  every_steps: 2048000
+  episodes: 20
+  final_test:
+    episodes: 100

@@ -6,7 +6,6 @@ import json
 import os
 import time
 from collections import deque
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Deque, Dict, List, Optional
 
 import numpy as np
@@ -188,9 +187,6 @@ class WandbHook(TrainingHook):
         learners = {aid: facts for aid, facts in race.get("agents", {}).items()
                     if facts["team"] == "trainable"}
         log = {"episode/reward": reward, "episode/number": episode}
-        log.update({f"episode/{key}": value for key, value in metrics.items()
-                    if key.startswith(("hierarchical/", "composition/", "duration/", "regularization/"))
-                    and isinstance(value, (int, float))})
         if "episode/completion_index" in metrics:
             log["episode/completion_index"] = metrics["episode/completion_index"]
         for key in ("episode_id", "environment_id", "environment_episode"):
@@ -283,9 +279,7 @@ class CSVHook(TrainingHook):
     def on_training_end(self) -> None:
         trainer = getattr(self, "_trainer", None)
         if trainer is not None:
-            self._csv.save_summary({**trainer.checkpoint_progress(), **trainer.performance_metrics(),
-                                   **({"mpc_profile": trainer.mpc_summary()} if trainer.measure_mpc else {}),
-                                   **({"hybrid_profile": trainer.hybrid_summary()} if trainer.measure_hybrid else {})})
+            self._csv.save_summary({**trainer.checkpoint_progress(), **trainer.performance_metrics()})
         self._csv.close()
 
 
@@ -406,8 +400,6 @@ class EvaluationCheckpointHook(CheckpointHook):
         self._recovery_checkpoint = recovery_checkpoint
         self._pending = deque()
         self._active = False
-        if console is not None and selection_strategy == "team_completion":
-            console.print_info("Checkpoint priority: " + self.selection_priority(selection_strategy))
 
     def on_checkpoint_boundary(self):
         self._start_evaluation()
@@ -479,25 +471,9 @@ class EvaluationCheckpointHook(CheckpointHook):
             self._write_evaluation_csv(records, rebuild=True)
 
     @staticmethod
-    def selection_priority(strategy):
-        return ("both-finished rate > at-least-one-finished rate > fewer learner collision DNFs > "
-                "clean finish time if both-finished=100%, otherwise earned net progress")
-
-    @staticmethod
     def selection_score(summary: Dict[str, Any], strategy: str = "completion_progress") -> tuple[float, ...]:
         if strategy not in EVALUATION_STRATEGIES:
             raise ValueError(f"Unknown checkpoint selection strategy: {strategy!r}")
-        if strategy == "team_completion":
-            complete = float(summary["team_both_finished_rate"])
-            finish = summary.get("mean_clean_finish_time_s")
-            if complete == 1.0:
-                tie_break = -float(finish) if finish is not None else float("-inf")
-            else:
-                tie_break = round(float(summary.get("mean_net_progress") or 0.0), 6)
-            return (complete,
-                    float(summary["team_completion_rate"]),
-                    -float(summary["team_collision_rate"]),
-                    tie_break)
         if strategy == "lap_time":
             fastest = summary.get("fastest_valid_lap_s")
             error = summary.get("offtrack_error_m_s_per_lap")
@@ -636,8 +612,6 @@ class EvaluationCheckpointHook(CheckpointHook):
             "policy_version": policy_version,
             "environment_steps": environment_steps,
             "selection_strategy": self._selection_strategy,
-            "selection_priority": (self.selection_priority(self._selection_strategy)
-                                   if self._selection_strategy == "team_completion" else None),
             "selection_score": [
                 value if np.isfinite(value) else None for value in score
             ],
@@ -670,15 +644,14 @@ class EvaluationCheckpointHook(CheckpointHook):
             scalar_metrics["eval/environment_steps"] = environment_steps
             self._wandb.log_metrics(scalar_metrics)
 
-        if self._console is not None and self._selection_strategy in {"team_completion", "lap_time"}:
+        if self._console is not None and self._selection_strategy == "lap_time":
             finish = summary.get("mean_clean_finish_time_s")
             finish_text = "n/a" if finish is None else f"{finish:.2f}s"
-            completion_key = "team_both_finished_rate" if self._selection_strategy == "team_completion" else "completion_rate"
             lap_time = summary.get("mean_valid_lap_time_s")
             lap_text = "n/a" if lap_time is None else f"{lap_time:.2f}s"
             self._console.print_info(
                 f"checkpoint eval races={summary.get('episodes', 0)} steps={environment_steps} "
-                f"{'both_finished' if self._selection_strategy == 'team_completion' else 'completion'}={summary.get(completion_key, 0):.1%} "
+                f"completion={summary.get('completion_rate', 0):.1%} "
                 f"failed={summary.get('learner_failure_rate', 0):.1%} "
                 f"timeout={summary.get('timeout_rate', 0):.1%} "
                 f"lap_time={lap_text} clean_finish={finish_text} "

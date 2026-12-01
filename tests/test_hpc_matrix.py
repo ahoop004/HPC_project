@@ -20,10 +20,10 @@ def test_default_node_matrix_has_fixed_strong_and_nested_weak_workloads(monkeypa
     matrix = list(profiles(args, json.loads(args.config.read_text())))
     strong = [row for row in matrix if "strong" in row["modes"]]
     weak = sorted((row for row in matrix if "weak" in row["modes"]), key=lambda row: row["nodes"])
-    assert len(matrix) == 7
-    assert [row["nodes"] for row in strong] == [1, 2, 3, 6]
-    assert [row["concurrency"] for row in strong] == [1, 2, 3, 6]
-    assert all(row["steps"] == 262144 and row["seeds"] == list(range(42, 48)) for row in strong)
+    assert len(matrix) == 5
+    assert [row["nodes"] for row in strong] == [1, 2, 4]
+    assert [row["concurrency"] for row in strong] == [1, 2, 4]
+    assert all(row["steps"] == 262144 and row["seeds"] == list(range(42, 46)) for row in strong)
     assert [row["seeds"] for row in weak] == [list(range(42, 42 + row["nodes"])) for row in weak]
     assert strong[-1] is weak[-1]
 
@@ -61,3 +61,51 @@ def test_scaling_counts_allocations_and_excludes_mismatched_work():
     summary = next(row for row in statistics_by_profile([*rows, *repeated]) if
                    row["profile"] == "strong_n2" and row["metric"] == "ensemble_makespan_seconds")
     assert summary["allocations"] == 2 and summary["total_allocations"] == 3 and summary["mean"] == 13
+
+
+def test_production_and_short_profiles_share_circle_task():
+    from core.scenario import load_and_expand_scenario
+    from training.evaluation_config import resolve_evaluation_protocol
+
+    backbone = load_and_expand_scenario("scenarios/ppo_backbone.yaml")
+    profile = load_and_expand_scenario("scenarios/ppo_serial_profile.yaml")
+    assert profile["environment"] == backbone["environment"]
+    assert profile["agents"] == backbone["agents"]
+    assert profile["network"] == backbone["network"]
+    assert profile["environment"]["friction"]["train"]["mode"] == "gaussian"
+    params = backbone["training_defaults"]
+    assert backbone["experiment"]["total_steps"] == 37 * params["n_steps"] == 15155200
+    assert params["frames_per_batch"] == 4096
+    assert backbone["checkpoint"]["every_steps"] == 819200
+    assert backbone["evaluation"]["every_steps"] == 2048000
+    for stage, expected in (("selection", (10042, 20)), ("final", (20042, 100))):
+        protocol = resolve_evaluation_protocol(backbone, stage)
+        assert (protocol["seed"], protocol["episodes"]) == expected
+
+
+def test_multigpu_and_combined_profiles_fit_without_cpu_oversubscription(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["matrix", "--mode", "multigpu", "--mode", "combined"])
+    args = arguments()
+    matrix = list(profiles(args, json.loads(args.config.read_text())))
+    gpu = [row for row in matrix if row["modes"] == ["multigpu"]]
+    assert [row["concurrency"] for row in gpu] == [1, 2, 4]
+    assert {tuple(row["seeds"]) for row in gpu} == {(42, 43, 44, 45)}
+    assert all(not row["feasibility_error"] for row in matrix)
+    assert all(row["cpus_per_trial"] * row["concurrency"] <= row["cpus_per_node"] * row["nodes"] for row in matrix)
+
+
+def test_report_preserves_invalid_measurements_and_reads_reward_clock(tmp_path):
+    from summarize_ppo_matrix import backbone_rewards, run
+
+    manifest = tmp_path / "jobs.tsv"
+    manifest.write_text(
+        "profile\texperiment_id\tjob_id\tnodes\tgpus_per_node\tcpus_per_node\tworkers\t"
+        "envs_per_worker\ttrials\tmodes\troot\tfailure_reason\n"
+        f"bad\tbad\t\t1\t1\t24\t16\t8\t1\tstrong\t{tmp_path / 'bad'}\tResource unavailable\n"
+    )
+    rows = run(manifest)
+    assert rows[0]["status"] == "incomplete"
+    assert "Resource unavailable" in rows[0]["failure_reason"]
+    assert "strong_speedup" not in rows[0]
+    (tmp_path / "episode_metrics.csv").write_text("environment_steps,wall_seconds,reward\n2,1,0\n4,2,2\n")
+    assert backbone_rewards(tmp_path) == [{"environment_steps": 4, "wall_seconds": 2.0, "reward": 1.0, "races": 2}]

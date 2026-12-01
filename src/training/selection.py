@@ -33,56 +33,11 @@ def create_selection_evaluator(algorithm, scenario, scenario_dir, training_spec,
         options = dict(task=task, episodes=protocol["episodes"], base_seed=protocol["seed"],
                        reward_mapping=RewardMapping(params.get("reward_mode", "individual"),
                                                     params.get("team_reward_reduction", "mean")))
-        if algorithm == "ppo":
-            from training.ppo_evaluator import DeterministicPPOEvaluator
-            return DeterministicPPOEvaluator(**options)
-        if algorithm != "mappo":
-            raise ValueError(f"Unsupported evaluation algorithm: {algorithm!r}")
-        from training.mappo_evaluator import DeterministicMAPPOEvaluator
-        return DeterministicMAPPOEvaluator(**options)
+        from training.ppo_evaluator import DeterministicPPOEvaluator
+        return DeterministicPPOEvaluator(**options)
     except BaseException:
         task.close()
         raise
-
-
-def verify_selected_checkpoint(output, config):
-    from agents.common.checkpoints import checkpoint_sha256, read_checkpoint
-
-    best = read_checkpoint(output / "best.pt")
-    metadata = best["metadata"]
-    selection = metadata["selection"]
-    run_id = config.get("_launch", {}).get("run_id", f"{output.parent.name}_{output.name}_s{config['experiment']['seed']}")
-    protocol = resolve_evaluation_protocol(config, "selection")
-    seeds = list(range(protocol["seed"], protocol["seed"] + protocol["episodes"]))
-    if (not selection or metadata["algorithm"] != "ppo" or best["training"] is not None
-            or selection["run_id"] != run_id or metadata["provenance"]["run_id"] != run_id
-            or selection["policy_version"] != metadata["progress"]["updates"]
-            or selection["environment_steps"] != metadata["progress"]["environment_steps"]
-            or selection["selection_strategy"] != config["evaluation"].get("selection_strategy", "completion_progress")
-            or selection["evaluation_protocol"]["name"] != "selection"
-            or selection["evaluation_protocol"]["max_steps"] != protocol["max_steps"]
-            or selection["evaluation_protocol"]["target_laps"] != protocol["target_laps"]
-            or selection["evaluation_protocol"]["seeds"] != seeds):
-        raise ValueError("best.pt does not match its run and validation protocol")
-    episodes = selection["episode_results"]
-    maps = protocol.get("map_bundles", config["environment"].get("map_bundles_eval"))
-    if [row["seed"] for row in episodes] != seeds or (maps and any(row["map_id"] not in maps for row in episodes)):
-        raise ValueError("best.pt was not selected exclusively on the validation maps")
-    if config["adaptation"]["mode"] == "lora":
-        adaptation = metadata["adaptation"]
-        if (adaptation["method"] != "lora" or adaptation["lora"]["rank"] != config["adaptation"]["lora"]["rank"]
-                or adaptation["source_checkpoint"]["sha256"] != checkpoint_sha256(config["adaptation"]["checkpoint"])):
-            raise ValueError("best.pt has the wrong LoRA configuration or pretrained source")
-    with (output / "evaluation_history.jsonl").open(encoding="utf-8") as stream:
-        records = [json.loads(line) for line in stream]
-    winner = next((row for row in reversed(records) if row["is_best"]), None)
-    if winner != selection:
-        raise ValueError("best.pt differs from the recorded winning snapshot")
-    latest = read_checkpoint(output / "latest.pt")["training"]
-    pending = latest["hooks"]["EvaluationCheckpointHook"].get("pending_evaluations", ())
-    completed = {(row["policy_version"], row.get("snapshot_sha256")) for row in records}
-    if any((job["policy_version"], job["snapshot_sha256"]) not in completed for job in pending):
-        raise ValueError("Checkpoint evaluation is still pending")
 
 
 def _evaluate_selection_checkpoint(algorithm, scenario, scenario_dir, spec, params, checkpoint, result_path):

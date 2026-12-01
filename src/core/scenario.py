@@ -13,8 +13,7 @@ class ScenarioError(Exception):
 def resolve_max_speed(scenario: Dict[str, Any]) -> Dict[str, Any]:
     """Apply an optional forward speed ceiling to learners and fixed controllers.
 
-    Fixed controllers can request lower speeds for stability. With nonlinear
-    physics it limits rolling-speed references, not the slipping chassis speed.
+    Nonlinear physics uses this value as a cap on rolling-speed references.
     Reverse bounds, acceleration limits and observation scales stay unchanged.
     """
     speed = scenario.get("environment", {}).get("max_speed")
@@ -36,15 +35,6 @@ def resolve_max_speed(scenario: Dict[str, Any]) -> Dict[str, Any]:
         actuators["wheel_speed_max"] = float(speed) / radius
     else:
         vehicle["v_max"] = float(speed)
-    from core.agent_builder import fixed_controller_names
-    for agent in result.get("agents", {}).values():
-        if str(agent.get("algorithm", "")).strip().lower() in fixed_controller_names():
-            params = agent.setdefault("params", {})
-            requested = params.get("max_speed", speed)
-            if (isinstance(requested, bool) or not isinstance(requested, (int, float))
-                    or not math.isfinite(requested) or requested <= 0):
-                raise ScenarioError("Fixed controller max_speed must be positive and finite")
-            params["max_speed"] = min(float(speed), float(requested))
     return result
 
 
@@ -68,9 +58,7 @@ def load_scenario(path: str, *, overrides=None) -> Dict[str, Any]:
 
 def validate_scenario(scenario: Dict[str, Any]) -> None:
     """Validate physical/task configuration without selecting a learner."""
-    from core.agent_builder import fixed_controller_names
     from core.agent_roles import resolve_agent_roles
-    from hierarchical import high_level_reward_contract, validate_entropy_settings
 
     # --- Required top-level sections ---
     for section in ("experiment", "environment", "agents"):
@@ -82,13 +70,6 @@ def validate_scenario(scenario: Dict[str, Any]) -> None:
     if "name" not in scenario["experiment"]:
         raise ScenarioError("'experiment' section must have a 'name' field.")
     environment = scenario["environment"]
-    try:
-        hierarchy = {"enabled": False, **scenario.get("hierarchical", {})}
-        high_level_reward_contract(hierarchy)
-        validate_entropy_settings(hierarchy)
-    except ValueError as exc:
-        raise ScenarioError(str(exc)) from exc
-    
     if any(key in block for block in (scenario, environment)
            for key in ("wheel_actuators", "combined_slip_vehicle")):
         raise ScenarioError(
@@ -142,18 +123,8 @@ def validate_scenario(scenario: Dict[str, Any]) -> None:
             for key in ("observation", "reward"):
                 if key not in agent_cfg:
                     raise ScenarioError(f"Policy agent {agent_id!r} requires {key!r} config")
-        else:
-            if str(agent_cfg["algorithm"]).strip().lower() not in fixed_controller_names():
-                raise ScenarioError(f"Unknown fixed controller {agent_cfg['algorithm']!r}")
         nonlinear = (vehicle_params or {}).get("model") == "combined_slip_st"
         action_mode = agent_cfg.get("action_constraints", {}).get("speed_control", "direct")
-        if nonlinear and agent_id not in policy_ids:
-            if agent_cfg.get("action_adapter") != "rolling_speed_to_wheel_v1":
-                raise ScenarioError("Nonlinear fixed controllers require action_adapter: rolling_speed_to_wheel_v1")
-            if action_mode != "direct":
-                raise ScenarioError("Fixed wheel adapters require physical controller commands, not policy action constraints")
-        elif agent_cfg.get("action_adapter") is not None:
-            raise ScenarioError("action_adapter is supported only for nonlinear fixed controllers")
         if agent_id in policy_ids and nonlinear != (action_mode in {"wheel_speed", "wheel_acceleration"}):
             raise ScenarioError("combined_slip_st requires wheel_speed or wheel_acceleration actions; legacy uses vehicle-speed actions")
         if nonlinear and agent_id in policy_ids:

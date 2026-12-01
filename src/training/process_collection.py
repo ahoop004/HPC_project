@@ -140,7 +140,7 @@ def pre_collect_profile():
     reset_inference_profile()
     for reports in _worker_reports.values():
         reports.batch_events = []
-        reports.batch_start = (reports.trainer._agent_steps if getattr(reports.env.task, "hierarchical", False) else reports.trainer._environment_steps)
+        reports.batch_start = reports.trainer._environment_steps
         if reports.profiler is not None:
             reports.profiler._timing_phase = "steady"
     _cuda_profile = CudaCollectionProfile(any(
@@ -188,7 +188,7 @@ def worker_collection_report():
     for reports in _worker_reports.values():
         profiler = reports.profiler
         if profiler is not None:
-            for name in ("stage_seconds", "stage_calls", "scope_seconds", "mpc_totals", "hybrid_totals"):
+            for name in ("stage_seconds", "stage_calls", "scope_seconds"):
                 profiler._merge_profile(packet.setdefault(name.removesuffix("_totals"), {}), getattr(profiler, name))
                 setattr(profiler, name, {phase: {} for phase in profiler.stage_seconds}
                         if not name.endswith("_totals") else {})
@@ -212,7 +212,7 @@ class _WorkerReports:
             algorithm=algorithm, run_id=run_id, focal_id=focal_id,
             hooks=[self], environment_id=worker, episode_stride=workers,
             _updates=0, _environment_steps=0, _physics_steps=0, _agent_steps=0,
-            _pending_learning_steps=0, measure_mpc=False, measure_hybrid=False,
+            _pending_learning_steps=0,
             budget_reached=lambda: False, _should_stop=lambda: False,
             call_hook=lambda hook, method, *args: getattr(hook, method)(*args),
             counter_metrics=lambda: {})
@@ -238,10 +238,6 @@ class _WorkerReports:
             env.profile_resources = ExitStack()
             if profiling["measure_stages"]:
                 self.profiler._instrument_stages(env.profile_resources)
-            if profiling["measure_mpc"]:
-                self.profiler._instrument_mpc(env.profile_resources)
-            if profiling["measure_hybrid"]:
-                self.profiler._instrument_hybrid(env.profile_resources)
         self.reports = self.profiler.reports if self.profiler else RaceTrainingReports(self.trainer)
         self.reports.environment_id, self.reports.episode_stride = worker, workers
         self.reports.next_episode = episode_offset + worker
@@ -265,7 +261,7 @@ class _WorkerReports:
         self.reports.decision(result)
         self.reports.dispatch({}, parent=False)
         if self.env.batch_reports and self.env.report_events:
-            index = self.trainer._agent_steps - self.batch_start - 1 if getattr(self.env.task, "hierarchical", False) else self.trainer._environment_steps - self.batch_start - 1
+            index = self.trainer._environment_steps - self.batch_start - 1
             self.batch_events.append((index, self.env.report_events))
             self.env.report_events = []
 

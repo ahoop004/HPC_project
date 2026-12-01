@@ -27,7 +27,6 @@ SCHEDULERS = {
     "exponential": torch.optim.lr_scheduler.ExponentialLR,
 }
 SCHEDULER_ALIASES = {"StepLR": "step", "ExponentialLR": "exponential"}
-OBJECTIVES = {"ppo": "clip_ppo", "mappo": "mappo"}
 CRITIC_LOSSES = frozenset({"l2", "l1", "smooth_l1"})
 
 
@@ -81,15 +80,15 @@ def resolve_optimizer(name="adam", kwargs=None):
 
 
 def make_optimizer(parameters, name, kwargs, learning_rate):
-    """Keep one optimizer and exclude frozen actor/LoRA parameters."""
+    """Keep one optimizer and exclude frozen parameters."""
     name, kwargs = resolve_optimizer(name, kwargs)
     trainable = tuple(p for p in parameters if p.requires_grad)
     return OPTIMIZERS[name](trainable, lr=learning_rate, **kwargs), trainable
 
 
 def validate_objective(algorithm, loss, critic_loss):
-    if loss != OBJECTIVES.get(algorithm):
-        raise ValueError(f"Unsupported loss {loss!r} for {algorithm}; expected {OBJECTIVES.get(algorithm)!r}")
+    if algorithm != "ppo" or loss != "clip_ppo":
+        raise ValueError(f"Unsupported loss {loss!r} for {algorithm}; expected clip_ppo for PPO")
     if not isinstance(critic_loss, str) or critic_loss not in CRITIC_LOSSES:
         raise ValueError(f"Unsupported critic_loss {critic_loss!r}; choose from {sorted(CRITIC_LOSSES)}")
 
@@ -97,21 +96,19 @@ def validate_objective(algorithm, loss, critic_loss):
 def make_objective(algorithm, loss, critic_loss, actor, critic, **kwargs):
     """Use TorchRL's clipped objectives with the existing caller-supplied keys."""
     from torchrl.objectives import ClipPPOLoss
-    from torchrl.objectives.multiagent import MAPPOLoss
 
     validate_objective(algorithm, loss, critic_loss)
-    registry = {"clip_ppo": ClipPPOLoss, "mappo": MAPPOLoss}
     # TorchRL 0.14 computes this diagnostic by default; training only consumes
     # the objective and critic losses, so omit its two variance reductions.
     kwargs.setdefault("log_explained_variance", False)
-    return registry[loss](actor, critic, loss_critic_type=critic_loss, **kwargs)
+    return ClipPPOLoss(actor, critic, loss_critic_type=critic_loss, **kwargs)
 
 
 class OnPolicyOptimizationSettings:
     def configure_optimization(self, params):
         self.optimizer_name, self.optimizer_kwargs = resolve_optimizer(
             params.get("optimizer", "adam"), _mapping(params.get("optimizer_kwargs", {}), "optimizer_kwargs"))
-        self.loss = params.get("loss", OBJECTIVES[self.algorithm])
+        self.loss = params.get("loss", "clip_ppo")
         self.critic_loss = params.get("critic_loss", "l2")
         validate_objective(self.algorithm, self.loss, self.critic_loss)
         _number(params.get("learning_rate", 3e-4), "learning_rate")

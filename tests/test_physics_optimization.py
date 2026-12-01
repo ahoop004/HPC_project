@@ -55,14 +55,14 @@ def test_rk4_reference_state_counters_and_snapshot_ownership(vehicle):
     vehicle.command(-.15, 30.)
     vehicle.profile_counters = np.zeros(8, dtype=np.int64)
     before = vehicle.state
-    trace = np.zeros((50, 4, 6))
+    trace = np.zeros((20, 4, 6))
     actual = vehicle.advance(.05, motion_trace=trace)
-    # Same single-step reference as above, with all four RK stages and traces.
-    expected = [1.1026275924660276, 2.037534198150097, .323336359879043,
-                2.250479106719227, .07267981066214524, .5428437533906108,
+    # Match the circle-track preset's 2.5 ms integration steps.
+    expected = [1.1053626230512454, 2.0383183307189205, .32093139472741467,
+                2.4550579336172063, .07496043878959857, .5588476013518333,
                 .0762093545089899, 44.33062621147578]
     np.testing.assert_allclose(actual, expected, rtol=2e-14, atol=2e-14)
-    np.testing.assert_array_equal(vehicle.profile_counters, [3284, 201, 1240, 50, 151, 50, 0, 0])
+    np.testing.assert_array_equal(vehicle.profile_counters, [1636, 81, 656, 20, 61, 20, 0, 0])
     np.testing.assert_array_equal(before, [1., 2., .3, 2., .1, .2, .1, 50.])
     assert np.isfinite(trace).all()
     assert not np.shares_memory(actual, vehicle._chassis)
@@ -118,23 +118,6 @@ def test_finish_filter_never_rejects_original_hull_candidates():
                 assert part in candidates
         assert visited == min(len(poses), int(limit * len(poses)) + 1)
         assert all(part < visited for part in candidates)
-
-
-def test_clearance_retains_strict_numpy_distance_thresholds():
-    from agents.fixed.hybrid import _path_clearance
-    rng = np.random.default_rng(17)
-    path = rng.normal(size=(40, 2))
-    distances = np.linspace(0., 10., len(path))
-    points = rng.normal(size=(108, 2))
-    for radii in (np.full(108, .1), rng.uniform(.001, .3, 108)):
-        hit = np.any(np.sum((path[:, None, :] - points[None, :, :]) ** 2, axis=2)
-                     < radii[None, :] ** 2, axis=1)
-        indices = np.flatnonzero(hit)
-        expected = float(distances[indices[0]]) if len(indices) else float('inf')
-        assert _path_clearance(path, distances, points, radii) == expected
-    for separation in (np.nextafter(1., 0.), 1., np.nextafter(1., 2.)):
-        assert _path_clearance(np.zeros((1, 2)), np.array([2.]),
-                               np.array([[separation, 0.]]), np.ones(1)) == (2. if separation < 1. else float('inf'))
 
 
 def test_state_detach_keeps_mutable_storage_independent_and_shared_aliases():

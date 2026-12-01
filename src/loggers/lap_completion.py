@@ -4,7 +4,7 @@
 def episode_lap_summary(info, metrics):
     """Use mean learner laps and sample-weighted valid lap times for teams.
 
-    PPO supplies the last measured lap directly. MAPPO's canonical facts
+    PPO supplies the last measured lap directly. Multi-car race facts
     supply valid lap samples; finish duration is never used as a lap time.
     """
     race = metrics.get("race_record", {})

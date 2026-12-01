@@ -2,10 +2,11 @@
 
 No policy execution, trajectory storage, or optimization belongs here.
 """
+from time import perf_counter
+
 from metrics.outcomes import determine_outcome
 from metrics.racing_eval import (create_episode_facts, update_agent_step_facts,
-                                finalize_episode_facts, episode_race_record,
-                                team_finish_result)
+                                finalize_episode_facts, episode_race_record)
 from env.types import TransitionRecord
 from training.hooks import transition_record_hooks
 from training.transition_records import transition_lifecycle_fields
@@ -40,7 +41,7 @@ class RaceTrainingReports:
         self.environment_seed = metadata.environment_seed
         self.spawn_context = metadata.spawn_configuration
         self.start_policy = t._updates
-        self.steps = self.physics_steps = self.ll_steps = 0
+        self.steps = self.physics_steps = 0
         self.reward = 0.0
         self.rewards = dict.fromkeys(self.ids, 0.0)
         self.individual_rewards = dict(self.rewards)
@@ -68,18 +69,10 @@ class RaceTrainingReports:
         if self.steps == 0:
             self.start_policy = t._updates
         rewards = t.env.reward_mapping.from_step(result, self.ids)
-        team_reward = next(iter(rewards.values()), 0.0)
-        self.reward += team_reward if t.algorithm == "mappo" else sum(rewards.values())
-        for name, value in result.team_reward_components.items():
-            self.team_components[name] = self.team_components.get(name, 0.0) + value
+        self.reward += sum(rewards.values())
         for aid, decision in result.decisions.items():
             reward = rewards[aid]
             info = dict(decision.info)
-            if t.algorithm == "mappo":
-                info.update(individual_reward=decision.individual_reward, learning_reward=reward,
-                            reward_mode=self.agent.reward_mode,
-                            team_reward_reduction=self.agent.team_reward_reduction,
-                            team_return_mode=self.agent.team_return_mode)
             self.rewards[aid] += reward
             self.individual_rewards[aid] += decision.individual_reward
             self.last_info[aid] = info
@@ -103,14 +96,7 @@ class RaceTrainingReports:
                 for hook in self.transition_hooks:
                     t.call_hook(hook, "on_step", record)
         self.steps += 1
-        self.ll_steps += result.ll_decisions
-        t._environment_steps += result.ll_decisions
-        if t.measure_mpc:
-            phase = t._timing_phase
-            t.mpc_environment_decisions[phase] = t.mpc_environment_decisions.get(phase, 0)+1
-        if t.measure_hybrid:
-            phase = t._timing_phase
-            t.hybrid_environment_decisions[phase] = t.hybrid_environment_decisions.get(phase, 0)+1
+        t._environment_steps += 1
         t._agent_steps += result.agent_steps
         t._pending_learning_steps += result.agent_steps
         if result.after.episode_done:
@@ -122,7 +108,7 @@ class RaceTrainingReports:
         info["outcome"] = determine_outcome(info, truncated=self.truncated[t.focal_id]).value
         info.setdefault("map_bundle", self.map_id)
         metrics = dict(
-            episode_steps=self.ll_steps, episode_id=self.episode_id,
+            episode_steps=self.steps, episode_id=self.episode_id,
             environment_id=self.environment_id,
             environment_episode=(self.environment_episode if self.episode_stride > 1
                                  or getattr(t.env, "environment_id", None) is not None else self.episode))
@@ -135,15 +121,6 @@ class RaceTrainingReports:
             agent_terminal_reasons={aid: self.last_info[aid].get("terminal_reason") for aid in self.ids},
             agent_finish_positions={aid: self.last_info[aid].get("finish_position") for aid in self.ids},
             agent_lap_counts={aid: int(self.last_info[aid].get("lap_count", 0)) for aid in self.ids})
-        if getattr(self.task, "hierarchical", False):
-            hierarchy_metrics = self.task.metrics()
-            metrics.update(hierarchy_metrics)
-        if t.algorithm == "mappo":
-            metrics.update(reward_mode=self.agent.reward_mode,
-                           team_reward_reduction=self.agent.team_reward_reduction,
-                           team_episode_reward=self.reward)
-            metrics.update({f"team_result/{key}": value for key, value in team_finish_result(
-                result.after.infos, self.ids, list(self.task.fixed_controllers)).items()})
         metrics["race_record"] = {
             **episode_race_record(finalize_episode_facts(self.facts), timestep=self.task.timestep,
                                  finite_race=self.task.episode_limits.finish_on_laps),
@@ -151,27 +128,13 @@ class RaceTrainingReports:
             "environment_episode": metrics["environment_episode"],
             "map_id": self.map_id,
             "environment_seed": self.environment_seed, "spawn_ids": self.spawn_ids,
-            "spawn_configuration": self.spawn_context, "environment_decisions": self.ll_steps,
+            "spawn_configuration": self.spawn_context, "environment_decisions": self.steps,
             "environment_decisions_total": t._environment_steps,
             "action_repeat": self.task.action_repeat,
             "policy_version_start": self.start_policy, "policy_version_end": t._updates,
             "reported_at_environment_steps": t._environment_steps,
             "team_reward_components": dict(self.team_components), "training_return": self.reward}
-        if getattr(self.task, "hierarchical", False):
-            metrics["race_record"]["hierarchical"] = {
-                "metrics": hierarchy_metrics,
-                "routing_type": "categorical" if getattr(self.task, "categorical", True) else "composition",
-                "backend": self.task.backend,
-            }
-            if self.task.high_level_reward:
-                metrics["race_record"]["hierarchical"]["high_level_reward"] = self.task.high_level_reward
-            if self.task.composition_layout:
-                metrics["race_record"]["hierarchical"]["composition_layout"] = self.task.composition_layout
-            if self.task.duration_layout:
-                metrics["race_record"]["hierarchical"]["duration"] = self.task.duration_layout
-        if (t.algorithm == "ppo" and self.episode_stride == 1
-                and getattr(t.env, "environment_id", None) is None):
-            # Preserve PPO's existing episode CSV path and metric contract.
+        if self.episode_stride == 1 and getattr(t.env, "environment_id", None) is None:
             metrics.pop("race_record")
         self.pending_episodes.append((self.episode, self.reward, info, metrics))
         self.completed += 1
@@ -186,10 +149,16 @@ class RaceTrainingReports:
             metrics = {**update_metrics, **metrics}
             if parent:
                 completion_index = first_completion + index
+                started = getattr(self.trainer, "_run_started", None)
+                if started is not None:
+                    elapsed = perf_counter() - started + getattr(self.trainer, "_prior_training_seconds", 0.0)
+                    metrics["wall_seconds"] = elapsed
                 metrics["episode/completion_index"] = completion_index
                 race = metrics.get("race_record")
                 if race is not None:
                     race["completion_index"] = completion_index
+                    if started is not None:
+                        race["wall_seconds"] = elapsed
             for hook in self.trainer.hooks:
                 self.trainer.call_hook(hook, "on_episode_end", episode, reward, info, metrics)
         self.pending_episodes.clear()

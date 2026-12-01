@@ -263,7 +263,7 @@ def test_constant_radius_turning_uses_unchanged_integrators(params):
             delta, omega, vy = values
             state = np.array([0., 0., 0., vx, vy, yaw_rate])
             return combined_slip_dynamics(state, np.array([delta, omega]), car._physics._dynamics_params)[0][3:6]
-        solved = root(residual, [.033, 40., .02])
+        solved = root(residual, [.033, vx / params["wheel_actuators"]["wheel_radius"], .02])
         assert solved.success and np.linalg.norm(residual(solved.x)) < 1e-8
         delta, omega, vy = solved.x
         car._physics.reset(velocity=(vx, vy), yaw_rate=yaw_rate, steering_angle=delta, wheel_speed=omega)

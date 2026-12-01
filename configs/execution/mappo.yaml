@@ -1,9 +1,0 @@
-experiment:
-  episodes: 5000
-  seed: 42
-  torch_threads: 1
-  total_steps: 120000000
-params:
-  device: cpu
-  collection_device: null
-checkpoint_every_steps: 4096000

@@ -1,5 +1,0 @@
-defaults:
-- pilot
-- _self_
-steps_per_task: 10000000
-evaluate_every_steps: 1000000

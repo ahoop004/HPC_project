@@ -17,15 +17,13 @@ CORE = (
     "episode/environment_id", "episode/environment_episode", "episode/environment_steps",
     "episode/reward", "episode/steps", "episode/lap_count", "episode/lap_time_s",
     "episode/completed", "episode/failed", "episode/timeout", "episode/net_progress_laps",
-    "episode/reward/*", "episode/individual_reward/*", "episode/hierarchical/*",
+    "episode/reward/*", "episode/individual_reward/*",
     "episode/team/completion_rate", "episode/team/all_finished",
     "episode/team/failure_rate", "episode/team/timeout_rate",
     "episode/team/first_place", "episode/team/sweep", "episode/team/rank_score",
     "train/policy_loss", "train/value_loss", "train/entropy", "train/approx_kl",
     "train/optimizer_entropy/*",
-    "train/distribution_entropy", "train/clip_fraction", "train/composition/*", "episode/composition/*",
-    "episode/duration/*", "train/duration/*",
-    "episode/regularization/*", "eval/regularization/*",
+    "train/clip_fraction",
     "train/*/policy_loss", "train/*/value_loss", "train/*/entropy", "train/*/approx_kl",
     "train/learning_rate", "train/*/learning_rate", "train/kl_early_stop",
     "train/agent_steps", "train/update_agent_samples", "train/rollout_agent_samples",
@@ -37,13 +35,7 @@ CORE = (
     "eval/completion_rate", "eval/learner_failure_rate", "eval/timeout_rate",
     "eval/collision_rate", "eval/team_collision_rate",
     "eval/mean_net_progress", "eval/mean_clean_finish_time_s", "eval/clean_finish_count",
-    "eval/mean_return_ll_undiscounted", "eval/mean_return_macro_discounted_sum",
-    "eval/mean_return_ll_globally_discounted", "eval/mean_return_macro_unregularized_sum",
-    "eval/mean_return_macro_regularized_sum", "eval/mean_return_regularized_globally_discounted",
-    "eval/mean_decision_cost_*", "eval/decision_cost_per_ll_decision",
-    "eval/mean_hl_decisions", "eval/mean_ll_decisions", "eval/hl_decisions_per_*",
-    "eval/mean_actual_macro_duration", "eval/mean_hl_inference_seconds_episode",
-    "eval/mean_ll_inference_seconds_episode",
+    "eval/mean_episode_reward",
     "eval/race_count", "eval/evaluation_seconds", "eval/map/*/clean_completion_rate",
 )
 RACING = (
@@ -63,7 +55,6 @@ class MetricPolicy:
         if profile not in {"auto", "lap_completion", "racing", "debug"}:
             raise ValueError("wandb.logging.profile must be auto, lap_completion, racing, or debug")
         self.debug = profile == "debug"
-        self.shared_reward = scenario.get("mappo", {}).get("reward_mode") == "team_shared"
         self.finite_training = scenario.get("environment", {}).get("episode_termination", {}).get("lap_completion", True)
         self.selection_strategy = scenario.get("evaluation", {}).get("selection_strategy")
         self.lap_completion = profile == "lap_completion" or (
@@ -73,10 +64,9 @@ class MetricPolicy:
         # dashboard selection. Explicit user allowlists still take precedence.
         profiling = (("perf/boundaries/*", "perf/workload/*", "perf/profiling/*")
                      if scenario.get("experiment", {}).get("measure_stages", False) else ())
-        continual = ("cl/*", "eval/cl/*", "perf/cl_*") if scenario.get("continual") else ()
         async_eval = (("eval/evaluation_queue_depth", "eval/evaluation_queue_wait_seconds", "eval/evaluation_lag_steps")
                       if scenario.get("experiment", {}).get("async_evaluation") else ())
-        patterns = (*CORE, *profiling, *continual, *async_eval, *(LAP_COMPLETION if self.lap_completion else RACING))
+        patterns = (*CORE, *profiling, *async_eval, *(LAP_COMPLETION if self.lap_completion else RACING))
         self._names = set(patterns)
         self._patterns = tuple(pattern for pattern in patterns if "*" in pattern)
 
@@ -102,8 +92,6 @@ class MetricPolicy:
             return True
         if self.lap_completion and (key.startswith(("episode/reward/", "episode/individual_reward/"))
                 or key in {"episode/team/first_place", "episode/team/sweep", "episode/team/rank_score"}):
-            return False
-        if self.shared_reward and key.startswith("episode/reward/"):
             return False
         if not self.finite_training and key in {
                 "episode/completed", "episode/team/completion_rate", "episode/team/all_finished",

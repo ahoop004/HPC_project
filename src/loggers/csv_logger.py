@@ -18,9 +18,9 @@ class CSVLogger:
 
     Creates files in a structured output directory:
         outputs/{scenario}/{run_id}/
-            - race_metrics.jsonl       # MAPPO episode and agent facts
+            - race_metrics.jsonl       # structured race and agent facts
             - update_metrics.csv       # Optimizer diagnostics
-            - episode_metrics.csv      # PPO episodes; optional MAPPO export
+            - episode_metrics.csv      # episode CSV export
             - agent_metrics.csv        # Optional detailed CSV export
             - config_snapshot.json     # Full scenario configuration
             - run_summary.json         # Final training summary

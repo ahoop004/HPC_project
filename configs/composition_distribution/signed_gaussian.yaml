@@ -1,4 +1,0 @@
-# @package hierarchical.composition
-distribution: signed_gaussian
-initial_mean: 0.0
-initial_std: 0.5

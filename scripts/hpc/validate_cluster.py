@@ -69,7 +69,7 @@ def cgroup_memory():
 
 
 def memory_layout(*, physical, available, shm, cpus, slurm, environment=os.environ,
-                  cgroup_limit=None, cgroup_free=None):
+                  cgroup_limit=None, cgroup_free=None, ray=True):
     scheduled = int(environment.get("SLURM_MEM_PER_NODE") or 0) if slurm else 0
     if slurm and not scheduled:
         scheduled = int(environment.get("SLURM_MEM_PER_CPU") or 0) * cpus
@@ -77,12 +77,18 @@ def memory_layout(*, physical, available, shm, cpus, slurm, environment=os.envir
         raise ValueError("Cannot establish job memory limit. Request --mem or --mem-per-cpu.")
     limit = min(v for v in (physical, scheduled * MIB or None, cgroup_limit) if v is not None)
     free = min(v for v in (limit, available, cgroup_free) if v is not None)
+    if not ray:
+        if shm < 128 * MIB or free < 512 * MIB:
+            raise ValueError(f"Insufficient shared or application memory: shm={shm}, free={free}")
+        return dict(allocated_bytes=limit, available_bytes=free, shm_available_bytes=shm,
+                    slurm_memory_bytes=scheduled * MIB or None, cgroup_limit_bytes=cgroup_limit,
+                    object_store_bytes=0, application_bytes=free)
     reserve = max(512 * MIB, limit // 10, int(environment.get("MARL_RAY_SYSTEM_MIB", "0")) * MIB)
     store = int(environment.get("MARL_RAY_OBJECT_MIB", "0")) * MIB
     if not store:
         store = min(2048 * MIB, limit // 4, shm * 2 // 5)
     worker_memory = min(limit, free) - reserve - store
-    if store < 80 * MIB or store > shm * 4 // 5 or worker_memory < 512 * MIB:
+    if store < 80 * MIB or store > shm * 4 // 5 or shm - store < 128 * MIB or worker_memory < 512 * MIB:
         raise ValueError(f"Insufficient Ray memory: limit={limit}, available={free}, shm={shm}, "
                          f"object store={store}, Ray reserve={reserve}, application={worker_memory} bytes")
     return dict(allocated_bytes=limit, available_bytes=free, shm_available_bytes=shm,
@@ -90,8 +96,13 @@ def memory_layout(*, physical, available, shm, cpus, slurm, environment=os.envir
                 object_store_bytes=store, system_reserve_bytes=reserve, application_bytes=worker_memory)
 
 
+def has_ray():
+    from importlib.util import find_spec
+    return find_spec("ray") is not None
+
+
 def hardware(slurm=False, ray_limits=False):
-    from ray._private.utils import psutil
+    import psutil
     import torch
     from core.provenance import source_revision
 
@@ -101,15 +112,16 @@ def hardware(slurm=False, ray_limits=False):
         field, _, value = line.partition(":")
         placement[field.strip()] = value.strip()
     vm = psutil.virtual_memory()
+    clock = psutil.cpu_freq()
     fs = os.statvfs("/dev/shm")
     shm = fs.f_bavail * fs.f_frsize
     cgroup_limit, cgroup_free = cgroup_memory()
     memory = dict(physical_bytes=vm.total, physical_available_bytes=vm.available,
                   shm_capacity_bytes=fs.f_blocks * fs.f_frsize, shm_available_bytes=shm,
                   cgroup_limit_bytes=cgroup_limit, cgroup_available_bytes=cgroup_free)
-    if ray_limits:
+    if slurm or ray_limits:
         memory.update(memory_layout(physical=vm.total, available=vm.available, shm=shm, cpus=resources["cpu"],
-                                    slurm=slurm, cgroup_limit=cgroup_limit, cgroup_free=cgroup_free))
+                                    slurm=slurm, cgroup_limit=cgroup_limit, cgroup_free=cgroup_free, ray=ray_limits))
     smi = command("nvidia-smi", "--query-gpu=index,uuid,name,memory.total,driver_version", "--format=csv,noheader,nounits")
     physical_gpus = [dict(zip(("index", "uuid", "model", "memory_mib", "driver"), map(str.strip, row)))
                      for row in csv.reader(smi.splitlines()) if len(row) == 5]
@@ -127,6 +139,9 @@ def hardware(slurm=False, ray_limits=False):
     except OSError:
         links = {nic.name: {"speed_mbps": number(nic / "speed"), "mtu": number(nic / "mtu"),
                             "state": readable(nic / "operstate")} for nic in Path("/sys/class/net").glob("*")}
+    for nic, addrs in psutil.net_if_addrs().items():
+        links.setdefault(nic, {})["addresses"] = [addr.address for addr in addrs
+                                                  if addr.family in {socket.AF_INET, socket.AF_INET6}]
     rdma = {port.parent.parent.name + ":" + port.name:
             {key: readable(port / key) for key in ("rate", "state", "link_layer")}
             for port in Path("/sys/class/infiniband").glob("*/ports/*")}
@@ -135,13 +150,13 @@ def hardware(slurm=False, ray_limits=False):
                        "JOB_QOS", "JOB_ID", "STEP_GPUS", "JOB_CPUS_PER_NODE")},
                 cpu=dict(architecture=platform.machine(), manufacturer=placement.get("Vendor ID"),
                          model=placement.get("Model name"), physical_cores=psutil.cpu_count(logical=False),
-                         logical_cpus=psutil.cpu_count(), clock_mhz=placement.get("CPU MHz"),
+                         logical_cpus=psutil.cpu_count(), clock_mhz=placement.get("CPU MHz") or (clock.current if clock else None),
                          min_mhz=placement.get("CPU min MHz"), max_mhz=placement.get("CPU max MHz"),
                          numa={k: v for k, v in placement.items() if k.startswith("NUMA")}),
                 memory=memory, gpus=gpus, nvidia_inventory=physical_gpus,
                 cuda_visible_devices=os.getenv("CUDA_VISIBLE_DEVICES"), cuda_runtime=torch.version.cuda,
                 versions={"python": platform.python_version(), **{name: version(name) for name in
-                          ("ray", "torch", "torchrl", "tensordict", "numpy", "numba")}},
+                          ("torch", "torchrl", "tensordict", "numpy", "numba", *(() if not has_ray() else ("ray",)))}},
                 revision=source_revision(REPO, require_clean=slurm)["commit"], container_digest=os.getenv("MARL_CONTAINER_DIGEST"),
                 runtime=os.getenv("MARL_RUNTIME", "native"), interfaces=links, interconnect=rdma)
 
@@ -160,7 +175,7 @@ def node_check(shared, digest, check_inputs, repo, gpu=False):
                       Path(os.environ.get("NUMBA_CACHE_DIR", "/tmp"))):
         directory.mkdir(exist_ok=True, parents=True)
         with tempfile.NamedTemporaryFile(dir=directory) as stream:
-            stream.write(b"marl")
+            stream.write(b"hpc-ppo")
             stream.flush()
     for input_path, expected_hash in check_inputs:
         with Path(input_path).open("rb") as stream:
@@ -168,7 +183,7 @@ def node_check(shared, digest, check_inputs, repo, gpu=False):
                 raise ValueError(f"Shared input differs: {input_path}")
     result = dict(hostname=socket.gethostname(), node_id=str(ray.get_runtime_context().get_node_id()),
                   versions=(platform.python_version(), ray.__version__, torch.__version__, version("torchrl")),
-                  revision=source_revision(Path(repo), require_clean=True)["commit"],
+                  revision=source_revision(Path(repo), require_clean=bool(os.getenv("SLURM_JOB_ID")))["commit"],
                   container_digest=os.getenv("MARL_CONTAINER_DIGEST"))
     if gpu:
         devices = ray.get_runtime_context().get_accelerator_ids().get("GPU", [])
@@ -196,7 +211,31 @@ def verify_object(data):
     return data.nbytes, hashlib.sha256(data).hexdigest(), str(ray.get_runtime_context().get_node_id())
 
 
-def validate(ray, output, *, repeats=0, check_inputs=(), homogeneous=False):
+def nccl_rank(rank, endpoint):
+    from datetime import timedelta
+
+    import ray
+    import torch
+    import torch.distributed as dist
+
+    torch.cuda.set_device(0)
+    dist.init_process_group("nccl", init_method=endpoint, rank=rank, world_size=2,
+                            timeout=timedelta(seconds=60), device_id=torch.device("cuda:0"))
+    try:
+        checksum = torch.full((262144,), rank + 1, dtype=torch.float32, device="cuda:0")
+        started = time.perf_counter()
+        dist.all_reduce(checksum)
+        torch.cuda.synchronize()
+        if not (checksum == 3).all().item():
+            raise ValueError("NCCL all-reduce returned incorrect contents")
+        return {"rank": rank, "node": str(ray.get_runtime_context().get_node_id()),
+                "gpu": str(torch.cuda.get_device_properties(0).uuid),
+                "seconds": time.perf_counter() - started}
+    finally:
+        dist.destroy_process_group()
+
+
+def validate(ray, output, *, repeats=0, check_inputs=(), homogeneous=False, nccl=False):
     from itertools import pairwise
     from ray.util.scheduling_strategies import NodeAffinitySchedulingStrategy
 
@@ -269,6 +308,22 @@ def validate(ray, output, *, repeats=0, check_inputs=(), homogeneous=False):
         raise ValueError("Primary scaling comparison requires a homogeneous GPU model")
     atomic_json(output / "cluster_validation.json", {"checks": checks, "gpu_checks": gpu_checks,
                 "ray_nodes": [{"id": n["NodeID"], "resources": n["Resources"]} for n in nodes]})
+    if nccl:
+        gpu_nodes = [node["NodeID"] for node in nodes if node["Resources"].get("GPU", 0)]
+        if len(gpu_nodes) >= 2:
+            placement = gpu_nodes[:2]
+        elif gpu_nodes and nodes[node_ids.index(gpu_nodes[0])]["Resources"]["GPU"] >= 2:
+            placement = gpu_nodes * 2
+        else:
+            raise ValueError("Optional NCCL validation requires two allocated GPUs")
+        with tempfile.TemporaryDirectory(dir=output) as rendezvous:
+            endpoint = (Path(rendezvous) / "nccl-store").as_uri()
+            probe = ray.remote(num_cpus=0, num_gpus=1, max_retries=0)(nccl_rank)
+            ranks = ray.get([probe.options(scheduling_strategy=affinity[node]).remote(rank, endpoint)
+                             for rank, node in enumerate(placement)], timeout=90)
+        if [row["node"] for row in ranks] != placement or len({row["gpu"] for row in ranks}) != 2:
+            raise ValueError("NCCL ranks did not use their assigned distinct GPUs")
+        atomic_json(output / "nccl_validation.json", {"bytes_per_rank": 1048576, "ranks": ranks})
     if len(nodes) < 2:
         if repeats:
             raise ValueError("Object transfer benchmarking requires two live Ray nodes")
@@ -330,7 +385,7 @@ def monitor(output, metrics_port, interval=5):
     import re
     from urllib.request import urlopen
 
-    from ray._private.utils import psutil
+    import psutil
     import torch
 
     resources, affinity = visible_resources(slurm=bool(os.getenv("SLURM_JOB_ID")))
@@ -389,23 +444,26 @@ def monitor(output, metrics_port, interval=5):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--native", action="store_true", help="Probe for a direct trainer allocation")
     parser.add_argument("--node", type=Path, help="Write node hardware JSON, and emit launch resources as TSV")
     parser.add_argument("--local", type=Path, help="Write a local hardware report without Ray startup")
     parser.add_argument("--cluster", type=Path, help="Validate the existing cluster at RAY_ADDRESS")
     parser.add_argument("--monitor", type=Path, help="Sample Slurm allocation utilization every five seconds")
+    parser.add_argument("--interval", type=float, default=5, help="Monitor sampling interval in seconds")
     parser.add_argument("--metrics-port", type=int)
     parser.add_argument("--transfers", type=int, default=0, help="Replications per transfer size and direction")
     parser.add_argument("--input", action="append", default=[])
+    parser.add_argument("--nccl", action="store_true", help="Verify a two-rank GPU all-reduce")
     parser.add_argument("--homogeneous-gpus", action="store_true")
     args = parser.parse_args()
+    if args.interval <= 0:
+        parser.error("--interval must be positive")
     if args.transfers < 0:
         parser.error("--transfers must be nonnegative")
     if args.monitor:
-        if not args.metrics_port:
-            parser.error("--monitor requires --metrics-port")
-        monitor(args.monitor, args.metrics_port)
+        monitor(args.monitor, args.metrics_port, interval=args.interval)
     elif args.node or args.local:
-        report = hardware(slurm=bool(args.node), ray_limits=bool(args.node))
+        report = hardware(slurm=bool(args.node), ray_limits=bool(args.node and not args.native))
         atomic_json(args.node or args.local, report)
         if args.node:
             memory, allocation = report["memory"], report["allocation"]
@@ -418,7 +476,7 @@ def main():
         ray.init(address=os.environ["RAY_ADDRESS"], logging_level="ERROR")
         try:
             validate(ray, args.cluster, repeats=args.transfers, check_inputs=args.input,
-                     homogeneous=args.homogeneous_gpus)
+                     homogeneous=args.homogeneous_gpus, nccl=args.nccl)
         finally:
             ray.shutdown()
     else:

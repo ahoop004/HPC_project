@@ -7,12 +7,11 @@ from core.scenario import ScenarioError, load_and_expand_scenario, resolve_max_s
 from core.configuration import source_path
 from application.configuration import validate_experiment_scenario
 from core.agent_roles import resolve_agent_roles
-from application.checkpoints import resolve_scenario_relative_path
 from loggers.console import ConsoleLogger
 
 
 def parse_args(argv=None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="F110 RL training")
+    p = argparse.ArgumentParser(description="Circle-track PPO training and evaluation")
     p.add_argument("--scenario", required=True, help="Path to scenario YAML file")
     p.add_argument("--set", dest="parameter_overrides", action="append", default=[], metavar="OVERRIDE",
                    help="Hydra override: algorithm=ppo, network.actor_hidden_dims=[128,128], "
@@ -25,29 +24,23 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--no-render", action="store_true")
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--max-speed", type=float, default=None,
-                   help="Positive finite shared forward speed limit in m/s for learner vehicles and MPCs; "
+                   help="Positive finite shared forward speed limit in m/s for the vehicle; "
                         "overrides environment.max_speed and individual forward limits")
     budget_args = p.add_mutually_exclusive_group()
     budget_args.add_argument("--episodes", type=int, default=None)
     budget_args.add_argument("--total-steps", type=int, default=None,
-                             help="Aggregate environment-decision budget for PPO/MAPPO")
+                             help="Aggregate environment-decision budget for PPO")
     p.add_argument("--max-steps", type=int, default=None,
                    help="Positive per-episode physics-step limit for bounded testing; also caps evaluation")
     p.add_argument("--torch-threads", type=int, default=None,
                    help="PyTorch CPU threads for training and evaluation")
     p.add_argument("--eval", action="store_true", help="Run evaluation instead of training")
-    p.add_argument("--checkpoint", type=str, default=None,
-                   help="Checkpoint file or run directory. Evaluation prefers best.pt and falls back "
-                        "to final.pt. PPO transfer from a directory requires best.pt. "
-                        "Overrides experiment.checkpoint in the scenario")
+    p.add_argument("--checkpoint", help="Evaluation checkpoint or run directory (best.pt, then final.pt)")
     p.add_argument("--resume", type=str, default=None,
                    help="Recover training from latest.pt or a run directory; restart a fresh episode")
-    p.add_argument("--pretrained-actor", type=str, default=None,
-                   help="PPO checkpoint/run directory to initialize actors; fresh critic and optimizer")
     p.add_argument("--eval-episodes", type=int, default=None, help="Evaluation episodes; defaults to --episodes")
     p.add_argument("--eval-protocol", choices=("selection", "final"), default=None,
                    help="Use fixed scenario evaluation seeds, episodes, and horizon; requires --eval.")
-    p.add_argument("--eval-actor", help="Evaluate only this checkpoint actor alone, retaining its vehicle/adapter identity")
     p.add_argument("--quiet", action="store_true")
     p.add_argument("--run-id", type=str, default=None)
     p.add_argument("--output-dir", type=str, default=None)
@@ -85,21 +78,6 @@ def apply_cli_overrides(scenario: dict, args: argparse.Namespace) -> dict:
     resume = getattr(args, "resume", None)
     if resume:
         scenario["checkpoint"]["resume"] = str(source_path(resume))
-    checkpoint = getattr(args, "checkpoint", None)
-    pretrained_actor = getattr(args, "pretrained_actor", None)
-    if checkpoint:
-        scenario["experiment"]["checkpoint"] = str(source_path(checkpoint))
-        if not getattr(args, "eval", False) and scenario.get("algorithm", {}).get("name") == "ppo":
-            scenario["adaptation"]["checkpoint"] = str(source_path(checkpoint))
-            if scenario["adaptation"]["mode"] == "scratch":
-                scenario["adaptation"]["mode"] = "full_finetune"
-    if pretrained_actor and scenario.get("algorithm", {}).get("name") == "mappo":
-        checkpoint = str(source_path(pretrained_actor))
-        scenario["training_defaults"]["pretrained_actor_checkpoint"] = checkpoint
-        scenario["training_defaults"]["require_pretrained_actor"] = True
-        scenario["adaptation"]["checkpoint"] = checkpoint
-        if scenario["adaptation"]["mode"] == "scratch":
-            scenario["adaptation"]["mode"] = "full_finetune"
     if "_configuration" in scenario:
         scenario["_configuration"]["cli"] = {
             key: value for key, value in vars(args).items()
@@ -110,8 +88,6 @@ def apply_cli_overrides(scenario: dict, args: argparse.Namespace) -> dict:
 
 def main() -> None:
     args = parse_args()
-    if args.eval_actor and not args.eval:
-        raise ValueError("--eval-actor requires --eval")
     console = ConsoleLogger(verbose=not args.quiet)
     if args.eval_protocol and (not args.eval or args.eval_episodes is not None):
         raise ValueError("--eval-protocol requires --eval and uses fixed episodes; omit --eval-episodes.")
@@ -143,18 +119,12 @@ def main() -> None:
     args.scenario = str(source_path(args.scenario))
     scenario_dir = Path(args.scenario).parent
     resume = scenario.get("checkpoint", {}).get("resume")
-    if resume and (args.eval or args.checkpoint or args.pretrained_actor):
-        raise ValueError("Training resume is separate from evaluation and transfer; use --resume alone")
-    if args.checkpoint is None and not resume:
-        configured_checkpoint = scenario["experiment"].get("checkpoint")
-        if configured_checkpoint is not None:
-            args.checkpoint = str(resolve_scenario_relative_path(
-                configured_checkpoint, scenario_dir
-            ))
-    elif args.checkpoint:
+    if resume and (args.eval or args.checkpoint):
+        raise ValueError("Use --resume for training recovery and --eval --checkpoint for evaluation")
+    if bool(args.checkpoint) != bool(args.eval) and not args.resolve_config:
+        raise ValueError("--eval and --checkpoint must be used together")
+    if args.checkpoint:
         args.checkpoint = str(source_path(args.checkpoint))
-    if args.pretrained_actor:
-        args.pretrained_actor = str(source_path(args.pretrained_actor))
     if args.output_dir:
         args.output_dir = str(source_path(args.output_dir))
     if args.resolve_config:
@@ -163,19 +133,9 @@ def main() -> None:
         return
 
     roles = resolve_agent_roles(scenario["agents"])
-    if args.pretrained_actor and (args.eval or not roles.policy_agents or any(
-            str(scenario["agents"][aid]["algorithm"]).lower() != "mappo" for aid in roles.policy_agents)):
-        raise ValueError("--pretrained-actor requires MAPPO training; use --checkpoint for evaluation.")
-    if scenario["experiment"].get("evaluation_only") and not args.eval:
-        raise ValueError("This scenario is evaluation-only; pass --eval and --checkpoint.")
-    if args.checkpoint and not args.eval and not roles.policy_agents:
-        raise ValueError("--checkpoint for training currently supports one PPO learner only.")
     if args.eval:
         from application.evaluate import run_evaluation
         run_evaluation(scenario, args, console, scenario_dir)
-    elif roles.policy_agents:
+    else:
         from application.train import run_training
         run_training(scenario, args, console, scenario_dir, roles)
-    else:
-        from application.heuristic import run_heuristic
-        run_heuristic(scenario, args, console)

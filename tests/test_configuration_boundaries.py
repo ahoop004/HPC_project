@@ -22,25 +22,6 @@ def ppo_scenario():
     return load_and_expand_scenario(str(SCENARIOS / "ppo_lap_completion_pretrain.yaml"))
 
 
-def test_explicit_action_ownership_does_not_require_a_supported_learner():
-    scenario = ppo_scenario()
-    scenario["agents"]["car_0"]["algorithm"] = "future_learner"
-    scenario["agents"]["car_0"]["trainable"] = True
-    validate_scenario(scenario)
-    assert resolve_agent_roles(scenario["agents"]).policy_agents == ("car_0",)
-    with pytest.raises(ScenarioError, match="unknown algorithm"):
-        validate_experiment_scenario(scenario)
-
-
-def test_legacy_scenarios_resolve_the_same_action_owners():
-    scenario = load_and_expand_scenario(str(SCENARIOS / "mappo_2v2_completion_scratch.yaml"))
-    expected = resolve_agent_roles(scenario["agents"])
-    for config in scenario["agents"].values():
-        config.pop("trainable", None)
-    assert resolve_agent_roles(scenario["agents"]) == expected
-    validate_experiment_scenario(scenario)
-
-
 def test_cli_parameter_overrides_preserve_action_ownership_and_cpu_threads():
     from application.cli import apply_cli_overrides
 
@@ -57,19 +38,6 @@ def test_cli_parameter_overrides_preserve_action_ownership_and_cpu_threads():
     assert overridden["experiment"]["torch_threads"] == 2
     assert resolve_agent_roles(overridden["agents"]).policy_agents == ("car_0",)
     validate_experiment_scenario(overridden)
-
-
-@pytest.mark.parametrize("path,value,message", [
-    (("experiment", "measure_collector_startup"), 1, "measure_collector_startup must be boolean"),
-    (("mappo", "reward_mode"), "individual", "MAPPO completion requires"),
-    (("environment", "action_repeat"), 2, "joint team returns"),
-    (("evaluation", "selection_strategy"), "lap_time", "Unsupported evaluation selection"),
-])
-def test_experiment_restrictions_survive_validation_split(path, value, message):
-    scenario = load_and_expand_scenario(str(SCENARIOS / "mappo_2v2_completion_scratch.yaml"))
-    scenario.setdefault(path[0], {})[path[1]] = value
-    with pytest.raises(ScenarioError, match=message):
-        validate_experiment_scenario(scenario)
 
 
 @pytest.mark.parametrize("setting", [
@@ -109,45 +77,6 @@ def test_unknown_collection_backend_fails_clearly(backend):
     scenario["experiment"]["collection_backend"] = backend
     with pytest.raises(ScenarioError, match="collection_backend"):
         validate_experiment_scenario(scenario)
-
-
-def test_environment_and_observations_share_one_resolved_configuration(monkeypatch):
-    from core import setup, task_builder
-
-    scenario = ppo_scenario()
-    scenario["evaluation"].update(target_laps=7, max_steps=23, no_progress={"enabled": False})
-    original = deepcopy(scenario)
-    configs = {}
-    closes = []
-    bounds = SpaceSpec((2,), [-1, 0], [1, 5])
-
-    def environment(config, agents, seed):
-        configs["physics"] = config
-        return SimpleNamespace(
-            possible_agents=("car_0",), params={}, action_spaces={"car_0": bounds},
-            timestep=.01, close=lambda: closes.append(True),
-            get_global_state=lambda: GlobalState(("car_0",), np.zeros(3)),
-        )
-
-    build_observations = setup.build_obs_composers
-
-    def observations(agents, ids, config, directory):
-        configs["observations"] = config
-        return build_observations(agents, ids, config, directory)
-
-    monkeypatch.setattr(setup, "create_environment", environment)
-    monkeypatch.setattr(task_builder, "build_obs_composers", observations)
-    task = create_race_task(scenario, scenario_dir=SCENARIOS, mode="eval")
-    try:
-        assert configs["physics"] is configs["observations"]
-        assert configs["physics"]["physics_phase"] == "eval"
-        assert configs["physics"]["target_laps"] == 7
-        assert configs["physics"]["max_steps"] == 23
-        assert configs["physics"]["no_progress"] == {"enabled": False}
-        assert scenario == original
-    finally:
-        task.close()
-    assert closes == [True]
 
 
 def test_task_specification_needs_no_reset_and_owns_its_data(monkeypatch):

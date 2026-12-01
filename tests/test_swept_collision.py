@@ -231,7 +231,7 @@ def test_recording_dense_trace_preserves_unconstrained_dynamics_bit_for_bit():
     recorded = CombinedSlipVehicle(config, params["wheel_actuators"])
     reference.reset(velocity=(2., .1), yaw_rate=.2)
     recorded.reset(velocity=(2., .1), yaw_rate=.2)
-    trace = np.zeros((50, 4, 6))
+    trace = np.zeros((int(np.ceil(.05 / params["max_integration_step"])), 4, 6))
     for steer, wheel in ((.1, 50.), (-.1, 40.)):
         reference.command(steer, wheel)
         recorded.command(steer, wheel)
@@ -449,7 +449,7 @@ def test_initial_overlap_stops_attempted_motion_at_zero_time(tmp_path, params):
 def test_predictive_ttc_event_is_distinct_from_physical_contact(tmp_path, params, predictive_response):
     from test_vehicle_geometry import WallScanner
     pixels = np.full((120, 120), 255, dtype=np.uint8)
-    pixels[:, 48] = 0
+    pixels[:, 49] = 0
     start_x = 2.4 - params["length"] / 2. - .008 - 2. * .05
     sim = make_sim(tmp_path, params, [(start_x, 3., 0.)], [(2., 0.)], pixels,
                    wall_collision_response=predictive_response)
@@ -458,8 +458,10 @@ def test_predictive_ttc_event_is_distinct_from_physical_contact(tmp_path, params
     analytic = WallScanner(fov=4.7)
     analytic.normal, analytic.wall_point = np.array([1., 0.]), np.array([2.4, 0.])
     sim.scan_simulator.scan = analytic.scan
-    obs = sim.step(actions_for(sim))
     car = sim.agents[0]
+    car.set_longitudinal_speed(2.)
+    command = 2. / params["wheel_actuators"]["wheel_radius"] if car.nonlinear else 2.
+    obs = sim.step(np.array([[0., command]]))
     assert obs["collisions"][0] == 1. and sim.collision_idx[0] == ENV_COLLISION_IDX
     assert sim.collision_times[0] == .05
     assert 2.4 - (car.state[0] + car.geometry.front) == pytest.approx(.008)

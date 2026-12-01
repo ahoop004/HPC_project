@@ -122,8 +122,17 @@ def native_trial(result, record, root):
     trial.update(seed=result.get("seed"), hostname=result.get("hostname"), trainer_wall_seconds=result.get("trainer_wall_seconds"),
                  recovered_or_retried=result.get("recovered_or_retried"), experiment_id=record["experiment_id"],
                  profile=record["profile"], repetition=record.get("repetition") or "1")
-    model = result.get("model") or {}
-    trial.update({key: value for key, value in (model.get("parameter_counts") or {}).items()})
+    config_path = path / "config_snapshot.json"
+    if config_path.is_file():
+        counts = read_json(config_path)["provenance"].get("parameter_counts", {})
+        trial.update({key: counts[key] for key in ("learner_total", "learner_trainable", "learner_frozen") if key in counts})
+    final_evaluation = path / "final_evaluation" / "evaluation_report.json"
+    if final_evaluation.is_file():
+        summary = read_json(final_evaluation)["summary"]
+        trial.update({f"eval/{key}": summary[key] for key in (
+            "mean_episode_reward", "completion_rate", "collision_rate", "mean_valid_lap_time_s", "valid_laps")
+            if key in summary})
+    trial["training_output_dir"] = str(path)
     for name in ("collection_seconds", "update_seconds"):
         values = [value for line in csv_rows(path / "update_metrics.csv")
                   if (value := finite(line.get(f"perf/{name}"))) is not None] if (path / "update_metrics.csv").is_file() else []
@@ -150,6 +159,12 @@ def allocation(record):
         row.update(summarize_usage(attempt, execution))
     row["hardware"] = "; ".join(sorted({node["cpu"]["model"] or "unknown" for node in hardware}))
     models = {device["model"] for node in hardware for device in node["gpus"]}
+    row["hardware_signature"] = sorted({
+        json.dumps([node["cpu"].get(key) for key in ("model", "architecture", "physical_cores", "logical_cpus")]
+                   + [sorted({(gpu["model"], gpu.get("memory_bytes"), gpu.get("driver") or "")
+                              for gpu in node["gpus"]})], sort_keys=True)
+        for node in hardware
+    })
     row["gpu_models"] = "; ".join(sorted(models))
     row["allocation_seconds"] = row["allocation_seconds"] or finite(timings.get("allocation_wall_seconds") or timings.get("batch_wall_seconds"))
     if row["queue_seconds"] is None and timings.get("slurm_submit_time") and timings.get("slurm_start_time"):
@@ -189,23 +204,24 @@ def allocation(record):
             reasons.append("training seeds differ from the manifest")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         reasons.append(str(exc))
-    if any(t.get("recovered_or_retried") for t in trials) or (attempt and "_r" in attempt.name):
+    if any(t.get("recovered_or_retried") for t in trials) or execution.get("restored") or int(execution.get("slurm_restart_count") or 0):
         reasons.append("workload used recovery or retries")
     if not row["ensemble_makespan_seconds"] or execution.get("status") != "completed":
         reasons.append("missing completed ensemble timing")
-    if record.get("modes") and (len(hardware) != int(row["nodes"]) or len(models) > 1 or row["gpus_total"] and not models):
+    if record.get("modes") and (len(hardware) != int(row["nodes"]) or len(row["hardware_signature"]) > 1 or len(models) > 1 or row["gpus_total"] and not models):
         reasons.append("missing allocation hardware or heterogeneous GPUs")
     complete = not reasons and bool(trials)
     row["status"] = "valid" if complete else "incomplete" if row["completed_trials"] < int(record["trials"]) else "invalid"
     row["failure_reason"] = "; ".join(dict.fromkeys(reasons))
     for metric in ("environment_steps_per_second", "steady_environment_steps_per_second", "physics_steps_per_second",
                    "learner_samples_per_second", "optimizer_steps_per_second", "elapsed_seconds", "steady_elapsed_seconds",
-                   "cuda_parent_peak_allocated_bytes", "optimizer_state_tensor_bytes", "startup/collector_seconds"):
+                   "training_wall_seconds", "cuda_parent_peak_allocated_bytes", "optimizer_state_tensor_bytes", "startup/collector_seconds"):
         row[metric] = average(t.get(f"perf/{metric}") for t in trials)
     for metric in ("learner_total", "learner_trainable", "learner_frozen"):
         row[metric] = average(t.get(metric) for t in trials)
     if trials:
         row.update({key: sum(t[key] for t in trials) for key in WORK})
+        row["collector_processes_per_trial"] = average(t.get("perf/collector_processes") for t in trials)
     if complete:
         row["aggregate_decisions_per_second"] = row["environment_steps"] / row["ensemble_makespan_seconds"]
         if row["allocation_seconds"]:
@@ -222,38 +238,41 @@ def normalized_work(row):
 
 def scaling(rows):
     valid = [row for row in rows if row["status"] == "valid"]
+    common = ("algorithm", "learner", "contract", "software", "hardware", "hardware_signature", "gpu_models",
+              "cpus_per_node", "workers", "envs_per_worker", "cpus_per_trial", "steps_per_trial",
+              "repetition", "runtime")
     for row in valid:
-        modes = (row.get("modes") or "").split(",")
-        baseline_fields = ("algorithm", "learner", "contract", "software", "hardware", "gpu_models", "cpus_per_node",
-                           "gpus_per_node", "workers", "envs_per_worker", "cpus_per_trial", "steps_per_trial", "repetition")
-        for mode in ("strong", "weak", "container"):
+        modes = row.get("modes", "").split(",")
+        if "combined" in modes:
+            modes = ["combined_strong"] if row["profile"].startswith("combined_strong") else ["combined_weak"]
+        for mode in ("strong", "weak", "combined_strong", "combined_weak", "multigpu"):
             if mode not in modes:
                 continue
-            candidates = [base for base in valid if mode in (base.get("modes") or "").split(",") and
-                          base["nodes"] == "1" and all(base.get(key) == row.get(key) for key in baseline_fields) and
-                          (base.get("runtime") == row.get("runtime") if mode != "container" else base.get("runtime") == "native")]
+            gpu_scale = mode == "multigpu"
+            weak = mode.endswith("weak")
+            field = "gpus_per_node" if gpu_scale else "nodes"
+            fields = common + (() if gpu_scale else ("gpus_per_node",))
+            p = int(row[field])
+            candidates = [base for base in valid if str(base[field]) == "1"
+                          and (mode in base.get("modes", "").split(",") or base["profile"].startswith(mode + "_"))
+                          and all(base.get(key) == row.get(key) for key in fields)]
             baseline = next(iter(candidates), None)
             if baseline is None:
-                row[f"{mode}_comparison_issue"] = "no valid one-node reference with matching allocation, workload and software"
+                row[f"{mode}_comparison_issue"] = "No matching valid baseline allocation"
                 continue
-            p = int(row["nodes"])
-            expected_trials = int(baseline["trials"]) * (p if mode == "weak" else 1)
-            seeds, baseline_seeds = row["seeds"].split(","), baseline["seeds"].split(",")
-            if int(row["trials"]) != expected_trials or seeds[:len(baseline_seeds)] != baseline_seeds or (
-                    normalized_work(row) != normalized_work(baseline)):
-                row[f"{mode}_comparison_issue"] = "actual physics, learner or optimizer workload differs"
+            expected = int(baseline["trials"]) * (p if weak else 1)
+            base_seeds = baseline["seeds"].split(",")
+            if (int(row["trials"]) != expected or row["seeds"].split(",")[:len(base_seeds)] != base_seeds
+                    or normalized_work(row) != normalized_work(baseline)):
+                row[f"{mode}_comparison_issue"] = "Actual physics, learner or optimizer workload differs"
                 continue
             ratio = baseline["ensemble_makespan_seconds"] / row["ensemble_makespan_seconds"]
-            if mode == "strong":
-                row.update(strong_speedup=ratio, strong_efficiency=ratio / p,
-                           strong_time_seconds=row["ensemble_makespan_seconds"])
-            elif mode == "weak":
-                row.update(weak_normalized_time=1 / ratio, weak_efficiency=ratio)
+            row[f"{mode}_efficiency"] = ratio if weak else ratio / p
+            if weak:
+                row[f"{mode}_normalized_time"] = 1 / ratio
             else:
-                row["container_overhead_percent"] = 100 * (1 / ratio - 1)
-                steady, reference = row["steady_environment_steps_per_second"], baseline["steady_environment_steps_per_second"]
-                if steady and reference:
-                    row["container_steady_throughput_change_percent"] = 100 * (steady / reference - 1)
+                row[f"{mode}_speedup"] = ratio
+                row[f"{mode}_time_seconds"] = row["ensemble_makespan_seconds"]
 
 
 def comparable_throughput(rows):
@@ -261,27 +280,36 @@ def comparable_throughput(rows):
     for row in rows:
         if row["status"] != "valid":
             continue
-        for mode in (row.get("modes") or "").split(","):
-            if mode in {"serial", "collector", "density", "gpu"}:
+        for mode in row.get("modes", "").split(","):
+            if mode in {"serial", "multicore", "hybrid", "density", "layout", "multigpu"}:
                 groups[(mode, row.get("repetition"))].append(row)
     for (mode, _), group in groups.items():
-        reference = group[0]
+        reference = min(group, key=lambda row: (int(row["workers"]), int(row["envs_per_worker"]),
+                                                int(row["gpus_per_node"]), row["learner"]))
         for row in group:
-            fields = ("hardware", "gpu_models", "contract", "software", "seeds", "runtime")
+            fields = ("hardware", "hardware_signature", "gpu_models", "contract", "software", "seeds", "runtime")
             if all(row.get(key) == reference.get(key) for key in fields) and normalized_work(row) == normalized_work(reference):
-                row[f"{mode}_matched_throughput"] = row.get("aggregate_decisions_per_second" if mode == "gpu"
-                                                            else "steady_environment_steps_per_second")
+                rate = ("aggregate_decisions_per_second" if mode == "multigpu" else
+                        "steady_environment_steps_per_second")
+                row[f"{mode}_matched_throughput"] = row.get(rate)
+                if mode in {"serial", "multicore", "hybrid"} and row.get(rate) and reference.get(rate):
+                    speedup = row[rate] / reference[rate]
+                    row[f"{mode}_training_speedup"] = speedup
+                    if mode != "serial":
+                        row[f"{mode}_collector_efficiency"] = speedup * int(reference["workers"]) / int(row["workers"])
             else:
-                row[f"{mode}_comparison_issue"] = "allocated hardware or actual workload differs"
+                row[f"{mode}_comparison_issue"] = "Allocated hardware or actual workload differs"
 
 
-METRICS = ("serial_matched_throughput", "collector_matched_throughput", "density_matched_throughput",
-           "gpu_matched_throughput", "ensemble_makespan_seconds", "allocation_seconds", "queue_seconds", "runtime_entry_seconds",
+METRICS = (*(f"{mode}_matched_throughput" for mode in ("serial", "multicore", "hybrid", "density", "layout", "multigpu")),
+           *(f"{mode}_training_speedup" for mode in ("serial", "multicore", "hybrid")),
+           "multicore_collector_efficiency", "hybrid_collector_efficiency",
+           "multigpu_speedup", "multigpu_efficiency", "combined_strong_speedup", "combined_strong_efficiency",
+           "combined_weak_efficiency", "ensemble_makespan_seconds", "allocation_seconds", "queue_seconds", "runtime_entry_seconds",
            "ray_launch_to_driver_seconds", "driver_connect_seconds", "aggregate_decisions_per_second",
            "environment_steps_per_second", "steady_environment_steps_per_second", "physics_steps_per_second",
            "learner_samples_per_second", "optimizer_steps_per_second", "strong_time_seconds", "strong_speedup", "strong_efficiency",
-           "weak_normalized_time", "weak_efficiency", "container_overhead_percent",
-           "container_steady_throughput_change_percent", "affinity_cpu_percent", "gpu_util_percent", "job_memory_bytes",
+           "weak_normalized_time", "weak_efficiency", "training_wall_seconds", "affinity_cpu_percent", "gpu_util_percent", "job_memory_bytes",
            "gpu_memory_used_mib", "gpu_memory_util_percent", "ray_object_store_bytes", "ray_spilled_bytes_total",
            "ray_restored_bytes_total", "elapsed_seconds", "steady_elapsed_seconds", "decisions_per_allocated_cpu_hour",
            "decisions_per_allocated_gpu_hour", "learner_total", "learner_trainable", "learner_frozen",
@@ -307,6 +335,7 @@ def statistics_by_profile(rows):
             ci = t.ppf(.975, len(data) - 1) * sd / math.sqrt(len(data)) if t is not None and len(data) >= 3 else None
             summaries.append(dict(profile=profile, modes=group[0].get("modes"), nodes=int(group[0]["nodes"]),
                                   workers=int(group[0]["workers"]), envs_per_worker=int(group[0]["envs_per_worker"]),
+                                  gpus_per_node=int(group[0]["gpus_per_node"]),
                                   learner=group[0].get("learner"), metric=key, allocations=len(data),
                                   valid_allocations=len(valid), total_allocations=len(group), mean=mean, median=stats.median(data),
                                   stdev=sd, minimum=min(data), maximum=max(data),
@@ -351,29 +380,26 @@ def figures(out, stats_rows, trials, transfers):
 
     for name, title, units, metric, mode, x in (
         ("serial", "Serial CPU and CUDA learner throughput", "Decisions/s", "serial_matched_throughput", "serial", None),
-        ("collector", "Single-node collector scaling", "Decisions/s", "collector_matched_throughput", "collector", "workers"),
+        ("multicore", "CPU collector scaling", "Decisions/s", "multicore_matched_throughput", "multicore", "workers"),
+        ("hybrid", "CPU collectors with a CUDA learner", "Decisions/s", "hybrid_matched_throughput", "hybrid", "workers"),
+        ("layout", "Collector layouts with 128 environments", "Decisions/s", "layout_matched_throughput", "layout", "workers"),
         ("density", "Environment density scaling", "Decisions/s", "density_matched_throughput", "density", "envs_per_worker"),
         ("strong_time", "Fixed ensemble execution time", "Seconds", "strong_time_seconds", "strong", "nodes"),
         ("strong_speedup", "Ensemble strong scaling speedup", "T₁ / Tₚ", "strong_speedup", "strong", "nodes"),
         ("strong_efficiency", "Ensemble strong scaling efficiency", "T₁ / (p × Tₚ)", "strong_efficiency", "strong", "nodes"),
         ("weak_time", "Weak scaling normalized execution time", "Tₚ / T₁", "weak_normalized_time", "weak", "nodes"),
         ("weak_efficiency", "Weak scaling efficiency", "T₁ / Tₚ", "weak_efficiency", "weak", "nodes"),
-        ("gpu_concurrency", "Independent trial GPU concurrency", "Decisions/s", "gpu_matched_throughput", "gpu", None),
+        ("multigpu", "Single-node independent GPU trials", "Decisions/s", "multigpu_matched_throughput", "multigpu", "gpus_per_node"),
+        ("combined_strong", "Multi-node and multi-GPU ensemble speedup", "T₁ / Tₚ", "combined_strong_speedup", "combined", "nodes"),
+        ("combined_weak", "Multi-node and multi-GPU weak scaling", "T₁ / Tₚ", "combined_weak_efficiency", "combined", "nodes"),
         ("aggregate_throughput", "Allocation ensemble throughput", "Decisions/s", "aggregate_decisions_per_second", None, None),
         ("trial_throughput", "Per-trial training throughput", "Decisions/s", "steady_environment_steps_per_second", None, None),
         ("gpu_utilization", "Allocated GPU utilization", "Percent", "gpu_util_percent", None, None),
         ("cpu_utilization", "CPU utilization within Slurm affinity", "Percent", "affinity_cpu_percent", None, None),
-        ("workloads", "PPO, pretrained MAPPO and LoRA workloads", "Decisions/s", "steady_environment_steps_per_second", None, None),
-        ("container_overhead", "Container ensemble execution overhead", "Percent vs native", "container_overhead_percent", "container", None),
-        ("container_startup", "Runtime entry and provenance check", "Seconds", "runtime_entry_seconds", "container", None),
         ("cpu_efficiency", "CPU allocation efficiency", "Decisions/CPU-hour", "decisions_per_allocated_cpu_hour", None, None),
         ("gpu_efficiency", "GPU allocation efficiency", "Decisions/GPU-hour", "decisions_per_allocated_gpu_hour", None, None),
     ):
-        data = stats_rows if name != "workloads" else [r for r in stats_rows if r["profile"] in
-            {"serial_cpu", "serial_cuda", "mappo_pretrained", "ppo_lora", "ppo_finetune"}]
-        original, stats_rows = stats_rows, data
-        plot(name, title, units, metric, mode=mode, x=x, ideal=name == "strong_speedup")
-        stats_rows = original
+        plot(name, title, units, metric, mode=mode, x=x, ideal=name in {"strong_speedup", "combined_strong"})
 
     groups = defaultdict(list)
     valid_profiles = {r["profile"] for r in stats_rows}
@@ -381,7 +407,7 @@ def figures(out, stats_rows, trials, transfers):
         if trial["profile"] not in valid_profiles:
             continue
         for key, value in trial.items():
-            if key.startswith(("perf/stages/steady/", "perf/updates_total/")) and key.endswith("_seconds"):
+            if key.startswith("perf/stages/steady/") and key.endswith("_seconds"):
                 groups[(trial["profile"], key.rsplit("/", 1)[-1].removesuffix("_seconds"))].append(value)
     if groups:
         profiles = sorted({profile for profile, _ in groups})
@@ -392,9 +418,24 @@ def figures(out, stats_rows, trials, transfers):
             ax.bar([j + i * width for j in range(len(profiles))],
                    [average(groups[(profile, stage)]) or 0 for profile in profiles], width, label=stage.replace("_", " "))
         ax.set_xticks([i + .4 for i in range(len(profiles))], profiles, rotation=30, ha="right")
-        ax.set(title="Native training stage timings (timers may overlap)", ylabel="Seconds per trial")
+        ax.set(title="Exclusive steady-state trainer timings", ylabel="Seconds per trial")
         ax.legend(fontsize="small", ncols=3)
         fig.savefig(folder / "stages.png", dpi=180)
+        plt.close(fig)
+    for clock, label in (("environment_steps", "Environment decisions"), ("wall_seconds", "Training wall time (s)")):
+        fig, ax = plt.subplots(figsize=(9, 4.8), layout="constrained")
+        for trial in trials:
+            if trial["profile"] != "backbone":
+                continue
+            points = backbone_rewards(Path(trial["training_output_dir"]))
+            points = sorted((row[clock], row["reward"]) for row in points if row.get(clock) is not None)
+            if points:
+                ax.plot(*zip(*points), alpha=.6, label=f"seed {trial['seed']}, run {trial['repetition']}")
+        if ax.lines:
+            ax.set(xlabel=label, ylabel="Mean reward per completed race", title="PPO backbone training")
+            ax.legend()
+            ax.grid(alpha=.25)
+            fig.savefig(folder / f"backbone_reward_{clock}.png", dpi=180)
         plt.close(fig)
     if transfers:
         sizes = sorted({r["size_bytes"] for r in transfers})
@@ -407,6 +448,26 @@ def figures(out, stats_rows, trials, transfers):
         fig.suptitle("Ray inter-node object transfer")
         fig.savefig(folder / "ray_transfers.png", dpi=180)
         plt.close(fig)
+
+
+def backbone_rewards(path):
+    """Aggregate chronological episode rewards in blocks of at most 50."""
+    episodes = path / "episode_metrics.csv"
+    if episodes.is_file():
+        records = csv_rows(episodes)
+    elif (path / "race_metrics.jsonl").is_file():
+        records = [{"environment_steps": row["reported_at_environment_steps"],
+                    "reward": row["training_return"], "wall_seconds": row.get("wall_seconds")}
+                   for line in (path / "race_metrics.jsonl").read_text().splitlines()
+                   if (row := json.loads(line)).get("phase", "training") == "training"]
+    else:
+        return []
+    records = [row for row in records if finite(row["environment_steps"]) is not None and finite(row["reward"]) is not None]
+    records.sort(key=lambda row: (float(row["environment_steps"]), finite(row.get("wall_seconds")) or 0))
+    return [{"environment_steps": max(int(float(row["environment_steps"])) for row in block),
+             "wall_seconds": max((value for row in block if (value := finite(row.get("wall_seconds"))) is not None), default=None),
+             "reward": average(row["reward"] for row in block), "races": len(block)}
+            for i in range(0, len(records), 50) if (block := records[i:i + 50])]
 
 
 def run(manifest, *, output=None, make_figures=False):
@@ -428,8 +489,12 @@ def run(manifest, *, output=None, make_figures=False):
     save_csv(out / "trials.csv", trials)
     save_csv(out / "repetitions.csv", repetitions)
     save_csv(out / "ray_transfers.csv", transfers)
+    reward = [{**row, "seed": trial["seed"], "repetition": trial["repetition"]}
+              for trial in trials if trial["profile"] == "backbone" and trial["allocation_status"] == "valid"
+              for row in backbone_rewards(Path(trial["training_output_dir"]))]
+    save_csv(out / "backbone_rewards.csv", reward)
     (out / "summary.json").write_text(json.dumps(
-        {"allocations": rows, "trials": trials, "repetitions": repetitions, "ray_transfers": transfers},
+        {"allocations": rows, "trials": trials, "repetitions": repetitions, "ray_transfers": transfers, "backbone_rewards": reward},
         indent=2, allow_nan=False) + "\n")
     if make_figures:
         figures(out, repetitions, [t for t in trials if t["allocation_status"] == "valid"], transfers)

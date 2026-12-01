@@ -1,5 +1,0 @@
-defaults:
-- solo_transfer
-- _self_
-
-selection_strategy: completion_progress

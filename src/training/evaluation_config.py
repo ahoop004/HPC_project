@@ -4,7 +4,7 @@ from typing import Any, Dict
 from core.scenario import ScenarioError
 
 
-EVALUATION_STRATEGIES = frozenset({"completion_progress", "lap_time", "team_completion"})
+EVALUATION_STRATEGIES = frozenset({"completion_progress", "lap_time"})
 
 
 def resolve_evaluation_protocol(scenario: Dict[str, Any], protocol: str) -> Dict[str, Any]:
@@ -13,7 +13,7 @@ def resolve_evaluation_protocol(scenario: Dict[str, Any], protocol: str) -> Dict
     if not isinstance(evaluation, dict):
         raise ScenarioError("'evaluation' must be a dictionary.")
     if evaluation.get("selection_strategy", "completion_progress") not in EVALUATION_STRATEGIES:
-        raise ScenarioError("evaluation.selection_strategy must be completion_progress, lap_time or team_completion")
+        raise ScenarioError("evaluation.selection_strategy must be completion_progress, or lap_time")
     if "progress_agent_id" in evaluation:
         raise ScenarioError("evaluation.progress_agent_id is unsupported for completion experiments")
     for key in ("terminate_on_track_limit", "terminate_on_collision", "lap_completion"):
@@ -55,12 +55,6 @@ def resolve_evaluation_protocol(scenario: Dict[str, Any], protocol: str) -> Dict
         per_map = final.get("per_map")
         if "per_map" in final and type(per_map) is not bool:
             raise ScenarioError("evaluation.final_test.per_map must be boolean")
-        if per_map is None:
-            # Older frozen composition scenarios already used episodes per map.
-            hierarchy = scenario.get("hierarchical", {})
-            if hierarchy.get("enabled", False):
-                from hierarchical.composition import composition_spec
-                per_map = not composition_spec(hierarchy.get("composition", {})).categorical
         if per_map:
             bundles = map_lists.get("final_test", [])
             if not bundles or len(set(bundles)) != len(bundles):

@@ -73,12 +73,8 @@ def configure_compilation(policy, value=False):
     config = resolve_compile_config(value)
     policy.compilation_config = config
     if config["actor"]:
-        actors = getattr(policy.actor, "actors", {"shared": policy.actor})
-        for actor in actors.values():
-            # LoRA's tensor computation includes residual banks. Its variable
-            # per-agent row selection stays in the ordinary forward method.
-            module, method = (actor, "_mean") if hasattr(actor, "_mean") else (actor.net, "forward")
-            setattr(module, method, _CompiledCall(module, method, config, "actor"))
+        net = policy.actor.net
+        net.forward = _CompiledCall(net, "forward", config, "actor")
     if config["critic"]:
         net = policy.critic.net
         net.forward = _CompiledCall(net, "forward", config, "critic")

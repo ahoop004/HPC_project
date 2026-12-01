@@ -14,7 +14,6 @@ from agents.common.optimization import make_objective
 from agents.torchrl_rollouts import rollout_groups, transfer_rollout_group, batch_gae
 from agents.torchrl_updates import (PPO_OPTIMIZATION_KEYS, PPO_OPTIONAL_OPTIMIZATION_KEYS,
                                    optimize_ppo)
-from hierarchical.composition import CompositionDirichlet, LayerwiseCompositionDirichlet, RoutingWithDuration
 
 
 class _PolicyParameters(torch.nn.Module):
@@ -23,12 +22,8 @@ class _PolicyParameters(torch.nn.Module):
         self.actor = actor
 
     def forward(self, observation):
-        spec = getattr(self.actor, "spec", None)
-        parameters = self.actor(observation)
-        if getattr(self.actor, "categorical", False) or getattr(spec, "simplex", False):
-            return parameters if getattr(spec, "durations", ()) else parameters[0]
-        mean, scale, *extra = parameters
-        return mean, scale.expand_as(mean), *extra
+        mean, scale = self.actor(observation)
+        return mean, scale.expand_as(mean)
 
 
 class _Value(torch.nn.Module):
@@ -67,8 +62,6 @@ class TorchRLPPOAgent(PPOPolicy):
                 if value is not None:
                     # Physical race closure can follow the learner's retirement.
                     data["next", name] = value.squeeze(-2)
-        if self.hierarchical:
-            data["steps_to_next_obs"] = rollout.get(("next", "steps_to_next_obs"), rollout.get("steps_to_next_obs"))
         return data
 
     def __init__(self, obs_dim, action_low, action_high, params):
@@ -76,30 +69,16 @@ class TorchRLPPOAgent(PPOPolicy):
         self.frames_per_batch = int(params.get("frames_per_batch", 256))
         if min(self.n_steps, self.n_epochs, self.batch_size, self.frames_per_batch) < 1:
             raise ValueError("PPO rollout size, epochs, and batch size must be positive")
-        categorical = getattr(self.actor, "categorical", False)
-        dirichlet = getattr(getattr(self.actor, "spec", None), "simplex", False)
-        adaptive = getattr(getattr(self.actor, "spec", None), "durations", ())
-        keys = ["logits"] if categorical else ["concentration"] if dirichlet else ["loc", "scale"]
-        if adaptive:
-            keys.append("duration_logits")
+        keys = ["loc", "scale"]
         parameters = TensorDictModule(_PolicyParameters(self.actor), in_keys=["observation"], out_keys=keys)
-        from hierarchical.policy import SkillDistribution
-        distribution_class = SkillDistribution if categorical else CompositionDirichlet if dirichlet else IndependentNormal
-        distribution_kwargs = None
-        if adaptive:
-            distribution_class = RoutingWithDuration
-            distribution_kwargs = dict(routing_class=self.actor.routing_class, routing_kwargs=self.actor.routing_kwargs)
-        elif dirichlet and self.actor.spec.layerwise:
-            distribution_class = LayerwiseCompositionDirichlet
-            distribution_kwargs = {"n_layers": len(self.actor.spec.layers)}
         self.probabilistic_actor = ProbabilisticActor(
             parameters, in_keys=keys, out_keys=["raw_action"],
-            distribution_class=distribution_class, distribution_kwargs=distribution_kwargs,
+            distribution_class=IndependentNormal,
             return_log_prob=True, log_prob_key="raw_log_prob",
         )
         self.policy = TensorDictSequential(
             self.probabilistic_actor,
-            TensorDictModule((lambda x: x.clone()) if self.hierarchical else torch.tanh, in_keys=["raw_action"], out_keys=["action"]),
+            TensorDictModule(torch.tanh, in_keys=["raw_action"], out_keys=["action"]),
         )
         # Native environments keep the singleton learner in an agents group.
         self.collection_policy = TensorDictSequential(
@@ -127,9 +106,6 @@ class TorchRLPPOAgent(PPOPolicy):
             # TorchRL's equivalent sequential value calls preserve GAE maths.
             deactivate_vmap=self.compilation_config["critic"],
         )
-        if self.hierarchical:
-            from hierarchical.policy import DurationGAE
-            self.gae = DurationGAE(self.critic, self.gamma, self.gae_lambda)
         self._pending_batches = []
         self._pending_steps = 0
         self._pending_environment_steps = 0
@@ -139,7 +115,6 @@ class TorchRLPPOAgent(PPOPolicy):
 
     @torch.no_grad()
     def sample_batch(self, observations, deterministic=False):
-        self._require_lora_source()
         observation = torch.as_tensor(observations, dtype=torch.float32, device=self.device)
         data = TensorDict({"observation": observation}, [len(observation)])
         with set_exploration_type(ExplorationType.MODE if deterministic else ExplorationType.RANDOM):
@@ -149,10 +124,9 @@ class TorchRLPPOAgent(PPOPolicy):
         return self._unpack_sample_batch(outputs)
 
     def update_rollouts(self, rollouts):
-        self._require_lora_source()
         # GAE must see each race's time axis independently, before flattening.
         self._append_rollouts(rollouts)
-        if self._pending_steps < self.min_rollout_steps and not getattr(self, "distributed", None):
+        if self._pending_steps < self.min_rollout_steps:
             return {}
         return self.flush_pending_update()
 
@@ -164,7 +138,7 @@ class TorchRLPPOAgent(PPOPolicy):
         with region("rollout_preparation") if region else nullcontext():
             for group in rollout_groups(self, rollouts):
                 data, all_active = transfer_rollout_group(self, group)
-                environment_steps = (int(data["steps_to_next_obs"].sum()) if self.hierarchical else data.numel())
+                environment_steps = data.numel()
                 batch_gae(self, data, len(group))
                 with region("post_gae_flatten_mask") if region else nullcontext():
                     active = data.get(("agents", "active"), None)
@@ -183,21 +157,18 @@ class TorchRLPPOAgent(PPOPolicy):
                 self._pending_steps += data.batch_size.numel()
 
     def flush_pending_update(self):
-        if not self._pending_batches and not getattr(self, "distributed", None):
+        if not self._pending_batches:
             self._pending_environment_steps = 0
             return {}
         region = getattr(self, "profile_region", None)
         with region("pending_rollout_concatenation") if region else nullcontext():
-            data = torch.cat(self._pending_batches, dim=0) if self._pending_batches else None
+            data = torch.cat(self._pending_batches, dim=0)
         self._pending_batches.clear()
         self._pending_steps = 0
         profile = getattr(self, "profile_call", None)
         metrics = (profile("optimization", optimize_ppo, self, data, device=self.device)
                    if profile else optimize_ppo(self, data))
-        if not metrics and getattr(self, "distributed", None):
-            self._pending_environment_steps = 0
-            return {}
-        metrics["train/rollout_agent_samples"] = data.numel() if data is not None else 0
+        metrics["train/rollout_agent_samples"] = data.numel()
         metrics["train/rollout_steps"] = self._pending_environment_steps
         self._pending_environment_steps = 0
         return metrics

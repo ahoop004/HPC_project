@@ -1,7 +1,5 @@
-"""Synchronous TorchRL collection and the shared PPO/MAPPO update loop."""
+"""Synchronous TorchRL collection and the PPO update loop."""
 import time
-import json
-import math
 import sys
 import logging
 from contextlib import ExitStack, contextmanager, nullcontext
@@ -18,7 +16,6 @@ from torchrl.collectors import Collector
 from torchrl.envs import ParallelEnv, TransformedEnv
 
 from adapters.native_torchrl import NativeRaceTorchRLEnv
-from training.contracts import validate_team_reward_composers
 from training.race_reporting import RaceTrainingReports
 from training.runtime import (CudaCollectionProfile, preserve_random_state, tensor_payload,
                               profiling_sample_indices)
@@ -39,29 +36,13 @@ class _CollectionBoundary:
 
 
 class OnPolicyTrainer:
-    _HYBRID_COUNTERS = ("seconds", "input_speed", "target_speed", "abs_steering",
-                        "blocked", "emergency_brake", "mode_switch", "no_gap",
-                        "missing_scan", "invalid_state", "stopped", "braking",
-                        "cold_start", "map_changed", "lidar_hits", "path_samples", "gap_candidates")
-    _MPC_COUNTERS = ("seconds", "solver_seconds", "objective_seconds", "optimization_starts",
-                     "nfev", "nit", "solver_failures", "outside_trajectory_evaluations",
-                     "alternative_start_decisions", "alternative_starts", "braking_fallback",
-                     "braking_selected", "warm_available", "warm_used", "new_plan", "cold_start",
-                     "new_shoot_signatures")
-
     def __init__(self, task, agent, *, hooks=None, render=False, run_id="run",
                  focal_agent_id=None, algorithm=None, measure_services=False,
-                 measure_stages=False, measure_mpc=False, measure_hybrid=False,
+                 measure_stages=False,
                  profiling_warmup_updates=1, measure_cuda_sync=False, profiling_detail_samples=0,
                  parallel_envs=1, envs_per_worker=1, scenario=None, scenario_dir=None, collection_device=None,
-                 collection_backend="process", distributed=None):
+                 collection_backend="process", force_process=False):
         self.task, self.agent = task, agent
-        self.distributed = distributed
-        self._global_progress = None
-        self._global_pending_steps = 0
-        self._distributed_stop = False
-        self._distributed_checkpoint = None
-        self.rank_metrics = {}
         if type(parallel_envs) is not int or parallel_envs < 1:
             raise ValueError("parallel_envs must be a positive integer")
         if type(envs_per_worker) is not int or envs_per_worker < 1:
@@ -72,18 +53,15 @@ class OnPolicyTrainer:
             raise ValueError("collection_backend must be process or centralized")
         self.collection_backend = collection_backend
         self.centralized_collection = collection_backend == "centralized"
-        self.process_collection = self.total_envs > 1 or self.centralized_collection or distributed is not None
-        self.worker_offset = distributed.rank * parallel_envs if distributed else 0
-        self.environment_offset = self.worker_offset * envs_per_worker
+        self.process_collection = self.total_envs > 1 or self.centralized_collection or force_process
         self.global_frames_per_batch = getattr(agent, "frames_per_batch", 1)
-        if distributed:
-            agent.frames_per_batch = math.ceil(agent.frames_per_batch / distributed.world_size)
         if self.process_collection:
             if scenario is None:
                 raise ValueError("Process collection requires the task's scenario configuration")
             if render:
                 raise ValueError("Process collection requires headless environments")
         self.parallel_envs, self.scenario = parallel_envs, scenario
+        self.schedule_steps = (scenario or {}).get("experiment", {}).get("schedule_steps")
         self.stop_after_steps = (scenario or {}).get("experiment", {}).get("stop_after_steps")
         if self.stop_after_steps is not None and (type(self.stop_after_steps) is not int
                                                  or self.stop_after_steps <= 0):
@@ -93,15 +71,12 @@ class OnPolicyTrainer:
         self._process_placement = cpu_placement()
         self._process_placement.pop("cpu_topology")
         self._collection_batches = self._last_collection_batch_frames = 0
-        self._batch_ll_since_update = []
-        self._last_batch_ll_decisions = 0
         self.collection_device = resolve_collection_device(
-            collection_device, agent.device, parallel_envs, envs_per_worker, collection_backend,
-            distributed=distributed is not None)
+            collection_device, agent.device, parallel_envs, envs_per_worker, collection_backend)
         self.scenario_dir = str(scenario_dir) if scenario_dir is not None else None
         self._worker_policy_starts = {}
-        self.algorithm = algorithm or ("mappo" if hasattr(agent, "global_state_dim") else "ppo")
-        if self.algorithm not in {"ppo", "mappo"}:
+        self.algorithm = algorithm or "ppo"
+        if self.algorithm != "ppo":
             raise ValueError(f"Unsupported on-policy algorithm: {self.algorithm!r}")
         self.hooks, self.render, self.run_id = hooks or [], render, run_id
         if type(measure_services) is not bool:
@@ -112,16 +87,6 @@ class OnPolicyTrainer:
             raise ValueError("measure_stages must be a boolean")
         if type(profiling_warmup_updates) is not int or profiling_warmup_updates < 0:
             raise ValueError("profiling_warmup_updates must be a nonnegative integer")
-        if type(measure_mpc) is not bool:
-            raise ValueError("measure_mpc must be a boolean")
-        self.measure_mpc = measure_mpc
-        self.mpc_totals = {}
-        self.mpc_environment_decisions = {}
-        if type(measure_hybrid) is not bool:
-            raise ValueError("measure_hybrid must be a boolean")
-        self.measure_hybrid = measure_hybrid
-        self.hybrid_totals = {}
-        self.hybrid_environment_decisions = {}
         self.measure_stages = measure_stages
         if type(measure_cuda_sync) is not bool:
             raise ValueError("measure_cuda_sync must be a boolean")
@@ -160,30 +125,18 @@ class OnPolicyTrainer:
         self.focal_id = focal_agent_id or self.trainable_ids[0]
         if self.focal_id not in self.trainable_ids:
             raise ValueError("Focal agent must be a policy agent")
-        if self.algorithm == "ppo":
-            if len(self.trainable_ids) != 1 or task.team_reward_agent_id is not None:
-                raise ValueError("PPO requires exactly one learner and individual rewards")
-        else:
-            if list(agent.agent_ids) != self.trainable_ids:
-                raise ValueError("Task policy agents must exactly match MAPPO agent ID order")
-            validate_team_reward_composers(
-                task.reward_composers, trainable_ids=self.trainable_ids,
-                opponent_ids=list(task.fixed_controllers), reward_mode=agent.reward_mode,
-                critic_mode=agent.critic_mode, team_return_mode=agent.team_return_mode,
-                action_repeat=task.action_repeat)
-            if task.action_repeat != 1:
-                raise ValueError("Joint team returns require action_repeat=1")
+        if len(self.trainable_ids) != 1 or task.team_reward_agent_id is not None:
+            raise ValueError("PPO requires one learner and individual rewards")
         self._environment_steps = self._physics_steps = self._agent_steps = self._updates = 0
-        # n_steps targets global active actor samples. Serial MAPPO overshoots
-        # by at most learners - 1; processes stop at a physical batch boundary.
+        # Processes stop at a physical batch boundary.
         self._pending_learning_steps = 0
         self.total_steps = self.n_episodes = None
         self.env = None
         self.reports = RaceTrainingReports(self)
         self._optimizer_steps = 0
         self._resume_state = None
+        self._prior_training_seconds = 0.0
         self.checkpoint_ready = False
-        self.continual = None
         self._collection_rng = None
         for hook in self.hooks:
             bind = getattr(hook, "bind_trainer", None)
@@ -324,282 +277,8 @@ class OnPolicyTrainer:
         finally:
             self._record_boundary(category, started)
 
-    def _instrument_mpc(self, resources):
-        from agents.mpc.racing import RacingMPCAgent
-        from wrappers.actions.composer import WheelReferenceAdapter
-
-        self._mpc_ids = []
-        for aid, adapter in self.task.fixed_controllers.items():
-            controller = adapter.controller if isinstance(adapter, WheelReferenceAdapter) else adapter
-            if not isinstance(controller, RacingMPCAgent):
-                continue
-            self._mpc_ids.append(aid)
-            self.mpc_totals.setdefault("agent", {}).setdefault(aid, {})
-            original = controller.profile_mpc
-            controller.profile_mpc = self._record_mpc
-            resources.callback(setattr, controller, "profile_mpc", original)
-
-    def _record_mpc(self, record):
-        # Read the same live physical lifecycle used by RaceTask.step. Retired
-        # wrecks can still be nearby traffic; they are not active vehicles.
-        active = self.task.env.agents
-        context = dict(phase=self._timing_phase, agent=record["agent_id"],
-                       active_vehicles=len(active),
-                       active_learners=sum(aid in active for aid in self.trainable_ids),
-                       active_mpc=sum(aid in active for aid in self._mpc_ids),
-                       traffic=record["traffic_count"], starts=record["optimization_starts"],
-                       warm_used=record["warm_used"], cold_start=record["cold_start"],
-                       new_shoot_signatures=int(record["new_shoot_signatures"] > 0))
-        groups = [("all", "all"), *context.items(),
-                  ("agent_phase", f"{context['agent']}/{context['phase']}")]
-        for dimension, key in groups:
-            bucket = self.mpc_totals.setdefault(dimension, {}).setdefault(str(key), {})
-            bucket["calls"] = bucket.get("calls", 0)+1
-            for name in self._MPC_COUNTERS:
-                bucket[name] = bucket.get(name, 0)+record[name]
-            for name in ("stages", "solver_statuses"):
-                totals = bucket.setdefault(name, {})
-                for stage, value in record[name].items():
-                    totals[stage] = totals.get(stage, 0)+value
-
-    @classmethod
-    def _mpc_statistics(cls, bucket):
-        result = {name: bucket.get(name, 0) for name in cls._MPC_COUNTERS}
-        result["solver_statuses"] = dict(bucket.get("solver_statuses", {}))
-        calls, seconds = bucket.get("calls", 0), bucket.get("seconds", 0.0)
-        starts, nfev = bucket.get("optimization_starts", 0), bucket.get("nfev", 0)
-        result.update(calls=calls, seconds=seconds,
-                      mean_ms_per_call=1000*seconds/calls if calls else 0.0,
-                      mean_nfev_per_optimization=nfev/starts if starts else 0.0,
-                      mean_nit_per_optimization=bucket.get("nit", 0)/starts if starts else 0.0,
-                      solver_failure_rate=bucket.get("solver_failures", 0)/starts if starts else 0.0,
-                      mean_solver_ms=1000*bucket.get("solver_seconds", 0)/starts if starts else 0.0,
-                      mean_objective_ms=1000*bucket.get("objective_seconds", 0)/nfev if nfev else 0.0)
-        for name in ("braking_fallback", "braking_selected", "alternative_start_decisions", "warm_used"):
-            result[f"{name}_rate"] = bucket.get(name, 0)/calls if calls else 0.0
-        result["stages"] = {name: dict(seconds=value,
-            mean_ms_per_call=1000*value/calls if calls else 0.0,
-            percent_mpc=100*value/seconds if seconds else 0.0)
-            for name, value in bucket.get("stages", {}).items()}
-        return result
-
-    def mpc_summary(self):
-        if not self.measure_mpc:
-            return {}
-        groups = {dimension: {key: self._mpc_statistics(bucket) for key, bucket in values.items()}
-                  for dimension, values in self.mpc_totals.items()}
-        overall = groups.pop("all", {}).get("all", self._mpc_statistics({}))
-        for dimension, keys in (("phase", self.stage_seconds), ("active_vehicles", range(1, 5))):
-            values = groups.setdefault(dimension, {})
-            for key in keys:
-                values.setdefault(str(key), self._mpc_statistics({}))
-        decisions = sum(self.mpc_environment_decisions.values())
-        now = self._run_finished or time.perf_counter()
-        elapsed = max(now-self._run_started, 0.0) if self._run_started is not None else 0.0
-        overall.update(environment_decisions=decisions,
-                       ms_per_environment_decision=1000*overall["seconds"]/decisions if decisions else 0.0,
-                       end_to_end_seconds=elapsed,
-                       percent_end_to_end=100*overall["seconds"]/elapsed if elapsed else 0.0)
-        for phase, values in groups["phase"].items():
-            count = self.mpc_environment_decisions.get(phase, 0)
-            values["environment_decisions"] = count
-            values["ms_per_environment_decision"] = 1000*values["seconds"]/count if count else 0.0
-        return dict(overall=overall, **groups, definitions={
-            "scope": "Training collection only; totals reset at each train() call and accumulate across episodes.",
-            "seconds": "Wall time inside RacingMPCAgent.act, excluding adapter and post-call aggregation.",
-            "stages": "Exclusive seconds; scipy_optimization excludes objective_evaluation. other includes bookkeeping.",
-            "solver_seconds": "Inclusive minimize wall time; diagnostic only, do not add to exclusive stages.",
-            "nfev_nit": "Summed SciPy OptimizeResult metadata; means divide by optimization_starts.",
-            "environment_decisions": "All training joint decisions, including decisions with no active MPC opponents.",
-            "percent_end_to_end": "MPC seconds / trainer wall time, including collection, updates, and hooks; excludes application setup.",
-            "activity": "RaceEnv.agents; nearby traffic can include retired stationary vehicles.",
-            "braking": "fallback means no feasible candidate; selected also counts feasible braking candidates.",
-            "phase": "Collector initialization, then profiling_warmup_updates completed updates, then steady.",
-            "cold_start": "First MPC decision of each episode; map/JIT work is included in its phase.",
-            "new_shoot_signatures": "Calls adding Numba shooting signatures, including cache loads; not isolated JIT compile time.",
-            "groups": "Each grouping is an independent partition; do not sum different dimensions."})
-
-    def mpc_metrics(self):
-        if not self.measure_mpc:
-            return {}
-        summary = self.mpc_summary()
-        result = {}
-        for prefix, values in [("all", summary["overall"]),
-                               *[(f"agent/{key}", value) for key, value in summary.get("agent", {}).items()],
-                               *[(f"phase/{key}", value) for key, value in summary["phase"].items()]]:
-            for key, value in values.items():
-                if isinstance(value, (int, float)):
-                    result[f"perf/mpc/{prefix}/{key}"] = value
-        return result
-
-    def _instrument_hybrid(self, resources):
-        from agents.fixed.hybrid import HybridPPFTGAgent
-        from wrappers.actions.composer import WheelReferenceAdapter
-
-        self._hybrid_ids = []
-        for aid, adapter in self.task.fixed_controllers.items():
-            controller = adapter.controller if isinstance(adapter, WheelReferenceAdapter) else adapter
-            if not isinstance(controller, HybridPPFTGAgent):
-                continue
-            self._hybrid_ids.append(aid)
-            self.hybrid_totals.setdefault("agent", {}).setdefault(aid, {})
-            original = controller.profile_hybrid
-            controller.profile_hybrid = self._record_hybrid
-            resources.callback(setattr, controller, "profile_hybrid", original)
-
-    def _record_hybrid(self, record):
-        active = self.task.env.agents
-        context = dict(phase=self._timing_phase, agent=record["agent_id"],
-                       active_vehicles=len(active),
-                       active_learners=sum(aid in active for aid in self.trainable_ids),
-                       active_hybrid=sum(aid in active for aid in self._hybrid_ids),
-                       traffic=record["traffic_count"], mode=record["mode"],
-                       blocked=record["blocked"], emergency_brake=record["emergency_brake"],
-                       invalid_state=record["invalid_state"], cold_start=record["cold_start"],
-                       map_changed=record["map_changed"])
-        groups = [("all", "all"), *context.items(),
-                  ("agent_phase", f"{context['agent']}/{context['phase']}")]
-        for dimension, key in groups:
-            bucket = self.hybrid_totals.setdefault(dimension, {}).setdefault(str(key), {})
-            bucket["calls"] = bucket.get("calls", 0) + 1
-            for name in self._HYBRID_COUNTERS:
-                bucket[name] = bucket.get(name, 0) + record[name]
-            bucket["seconds_squared"] = bucket.get("seconds_squared", 0.) + record["seconds"] ** 2
-            bucket["max_seconds"] = max(bucket.get("max_seconds", 0.), record["seconds"])
-            for name in ("stages", "stage_calls"):
-                totals = bucket.setdefault(name, {})
-                for stage, value in record[name].items():
-                    totals[stage] = totals.get(stage, 0) + value
-
-    @classmethod
-    def _hybrid_statistics(cls, bucket):
-        mean_counters = {"input_speed", "target_speed", "abs_steering", "lidar_hits", "path_samples", "gap_candidates"}
-        result = {name: bucket.get(name, 0) for name in cls._HYBRID_COUNTERS if name not in mean_counters}
-        calls, seconds = bucket.get("calls", 0), bucket.get("seconds", 0.)
-        mean = seconds / calls if calls else 0.
-        result.update(calls=calls, mean_ms_per_call=1000 * mean,
-                      max_ms_per_call=1000 * bucket.get("max_seconds", 0.),
-                      std_ms_per_call=1000 * math.sqrt(max(0., bucket.get("seconds_squared", 0.) / calls - mean ** 2)) if calls else 0.)
-        for name in cls._HYBRID_COUNTERS:
-            if name == "seconds":
-                continue
-            key = f"mean_{name}" if name in mean_counters else f"{name}_rate"
-            result[key] = bucket.get(name, 0) / calls if calls else 0.
-        result["stages"] = {}
-        for name in ("map_preparation", "pure_pursuit", "speed_planning", "lidar_preprocessing",
-                     "traffic_prediction", "path_checks", "gap_selection", "smoothing", "other"):
-            value = bucket.get("stages", {}).get(name, 0.)
-            invocations = bucket.get("stage_calls", {}).get(name, 0)
-            result["stages"][name] = dict(seconds=value, calls=invocations,
-                mean_ms_per_call=1000 * value / calls if calls else 0.,
-                mean_ms_per_invocation=1000 * value / invocations if invocations else 0.,
-                percent_hybrid=100 * value / seconds if seconds else 0.)
-        return result
-
-    def hybrid_summary(self):
-        if not self.measure_hybrid:
-            return {}
-        groups = {dimension: {key: self._hybrid_statistics(bucket) for key, bucket in values.items()}
-                  for dimension, values in self.hybrid_totals.items()}
-        overall = groups.pop("all", {}).get("all", self._hybrid_statistics({}))
-        for dimension, keys in (("phase", self.stage_seconds), ("active_vehicles", range(1, 5)),
-                                ("mode", ("pp", "ftg", "invalid"))):
-            values = groups.setdefault(dimension, {})
-            for key in keys:
-                values.setdefault(str(key), self._hybrid_statistics({}))
-        decisions = sum(self.hybrid_environment_decisions.values())
-        now = self._run_finished or time.perf_counter()
-        elapsed = max(now - self._run_started, 0.) if self._run_started is not None else 0.
-        overall.update(environment_decisions=decisions,
-                       ms_per_environment_decision=1000 * overall["seconds"] / decisions if decisions else 0.,
-                       end_to_end_seconds=elapsed,
-                       percent_end_to_end=100 * overall["seconds"] / elapsed if elapsed else 0.)
-        for phase, values in groups["phase"].items():
-            count = self.hybrid_environment_decisions.get(phase, 0)
-            values["environment_decisions"] = count
-            values["ms_per_environment_decision"] = 1000 * values["seconds"] / count if count else 0.
-        for values in groups["mode"].values():
-            values["fraction"] = values["calls"] / overall["calls"] if overall["calls"] else 0.
-        return dict(overall=overall, **groups, definitions={
-            "scope": "Training collection only; totals reset at each train() call and accumulate across episodes.",
-            "seconds": "Wall time inside HybridPPFTGAgent.act, excluding adapter conversion and post-call aggregation.",
-            "stages": "Exclusive sequential seconds; other covers bookkeeping and early-return work. Pure Pursuit is computed in FTG calls too.",
-            "stage_means": "mean_ms_per_call divides by all controller calls; mean_ms_per_invocation divides by that stage's calls.",
-            "environment_decisions": "All training joint decisions, including decisions with no active hybrid opponents.",
-            "percent_end_to_end": "Hybrid seconds / trainer wall time including updates and hooks, excluding application setup.",
-            "mode": "Final decision mode; invalid labels invalid pose, velocity, yaw, steering, or grip. FTG includes hysteresis and missing-scan stops.",
-            "braking": "Commanded target speed below measured forward speed by more than 0.001 m/s; stopped means target <= 0.000001 m/s.",
-            "mode_switch": "PP/FTG transitions within valid decisions; episode/map resets are not switches.",
-            "no_gap": "FTG search returned no gap; missing scans and emergency traffic braking have separate counters.",
-            "phase": "Collector initialization, then profiling_warmup_updates completed updates, then steady.",
-            "cold_start": "First decision after episode/map reset; map preparation and any JIT/cache work remain in the calling stage.",
-            "traffic": "Forward nearby cars used by the short traffic envelope, including retired stationary wrecks; active counts use RaceEnv.agents.",
-            "dispersion": "Population standard deviation and maximum per-call time; no per-decision samples retained.",
-            "work": "Mean lidar_hits counts occupied scan returns; path_samples counts centerline preview points; gap_candidates counts tested steering arcs across gap tiers.",
-            "commands": "Mean input/target speed in m/s and absolute physical steering in radians, before adapter conversion.",
-            "groups": "Each grouping is an independent partition; do not sum different dimensions."})
-
-    def hybrid_metrics(self):
-        if not self.measure_hybrid:
-            return {}
-        summary = self.hybrid_summary()
-        result = {}
-        for prefix, values in [("all", summary["overall"]),
-                               *[(f"agent/{key}", value) for key, value in summary.get("agent", {}).items()],
-                               *[(f"phase/{key}", value) for key, value in summary["phase"].items()],
-                               *[(f"mode/{key}", value) for key, value in summary["mode"].items()]]:
-            for key, value in values.items():
-                if isinstance(value, (int, float)):
-                    result[f"perf/hybrid/{prefix}/{key}"] = value
-            for stage, fields in values["stages"].items():
-                for key, value in fields.items():
-                    result[f"perf/hybrid/{prefix}/stages/{stage}/{key}"] = value
-        return result
-
     def _rate_counters(self):
-        if self.distributed:
-            progress = self.checkpoint_progress()
-            return tuple(progress[name] for name in ("environment_steps", "physics_steps", "agent_steps", "optimizer_steps"))
         return (self._environment_steps, self._physics_steps, self._agent_steps, self._optimizer_steps)
-
-    def _synchronize_progress(self):
-        if self.distributed is None:
-            return
-        names = ("environment_steps", "physics_steps", "agent_steps", "completed_episodes")
-        values = self.distributed.sum([self._environment_steps, self._physics_steps, self._agent_steps,
-                                       self.reports.completed, self._pending_learning_steps]).tolist()
-        self._global_pending_steps = values.pop()
-        self._global_progress = dict(zip(names, values))
-        self._global_progress["next_episode"] = int(self.distributed.maximum(self.reports.next_episode))
-        self._distributed_stop = bool(self.distributed.maximum(int(self._should_stop())))
-
-    def _dispatch_episodes(self, metrics):
-        if self.distributed is None:
-            return self.reports.dispatch(metrics)
-        packets = self.distributed.gather(self.reports.pending_episodes)
-        self.reports.pending_episodes.clear()
-        if not self.distributed.primary:
-            return
-        episodes = [episode for packet in packets for episode in packet]
-        first = self.checkpoint_progress()["completed_episodes"] - len(episodes)
-        for index, (episode, reward, info, facts) in enumerate(episodes):
-            values = {**metrics, **facts, **self.counter_metrics(), "episode/completion_index": first + index}
-            race = values.get("race_record")
-            if race is not None:
-                race.update(completion_index=first + index, reported_at_environment_steps=self.collected_steps,
-                            environment_decisions_total=self.collected_steps)
-            for hook in self.hooks:
-                self.call_hook(hook, "on_episode_end", episode, reward, info, values)
-
-    def _cache_distributed_checkpoint(self):
-        if self.distributed is None:
-            return
-        from agents.common.checkpoints import capture_rng
-        local = {"progress": self._local_progress(), "rng": capture_rng(self.distributed.device),
-                 "recovery_seed": getattr(self.task.env, "seed", None) or 0}
-        self._distributed_checkpoint = {
-            "world_size": self.distributed.world_size, "workers_per_rank": self.parallel_envs,
-            "envs_per_worker": self.envs_per_worker, "ranks": self.distributed.gather(local)}
 
     def _finish_process_phase(self):
         if self._process_phase_started is not None:
@@ -677,13 +356,6 @@ class OnPolicyTrainer:
             for phase, values in packet.get(name, {}).items():
                 phase = "initialization" if phase == "initialization" else self._timing_phase
                 self._merge_profile(target[phase], values)
-        for kind in ("mpc", "hybrid"):
-            groups = packet.get(kind, {})
-            for dimension in ("phase", "agent_phase"):
-                groups[dimension] = {
-                    (self._timing_phase if dimension == "phase" else key.rsplit("/", 1)[0] + "/" + self._timing_phase): values
-                    for key, values in groups.get(dimension, {}).items()}
-            self._merge_profile(getattr(self, kind + "_totals"), groups)
 
     def _sample_peak_rss(self):
         if resource is not None:
@@ -700,6 +372,7 @@ class OnPolicyTrainer:
         result = {f"perf/{name}_per_second": (value - base) / elapsed
                   for name, value, base in zip(names, self._rate_counters(), self._rate_baseline)}
         result["perf/elapsed_seconds"] = elapsed
+        result["perf/training_wall_seconds"] = self._prior_training_seconds + elapsed
         if self._run_finished is not None:
             state = getattr(getattr(self.agent, "optimizer", None), "state", {})
             tensors = (value for parameter in state.values() for value in parameter.values()
@@ -720,6 +393,7 @@ class OnPolicyTrainer:
                        "perf/collection_backend": self.collection_backend,
                        "perf/learner_device": str(self.agent.device),
                        "perf/worker_count": self.parallel_envs,
+                       "perf/collector_processes": self.parallel_envs if self.process_collection else 0,
                        "perf/envs_per_worker": self.envs_per_worker,
                        "perf/environment_slots": self.total_envs,
                        "perf/worker_wait_overlaps_collection": True,
@@ -802,11 +476,6 @@ class OnPolicyTrainer:
             result["perf/process/peak_rss_bytes"] = self._peak_rss_bytes
         result.update({f"perf/process/{name}": value for name, value in self._process_placement.items()})
         result["perf/collection_batches"] = self._collection_batches
-        if self.distributed:
-            result.update({"perf/distributed/world_size": self.distributed.world_size,
-                           "perf/distributed/rank": self.distributed.rank,
-                           "perf/distributed/global_workers": self.parallel_envs * self.distributed.world_size,
-                           "perf/distributed/global_environment_slots": self.total_envs * self.distributed.world_size})
         result["perf/last_collection_batch_frames"] = self._last_collection_batch_frames
         if self._steady_started is not None:
             duration = max((self._steady_finished or now) - self._steady_started, 1e-9)
@@ -836,9 +505,6 @@ class OnPolicyTrainer:
             result["perf/measure_cuda_sync"] = self.measure_cuda_sync
             result["perf/initialization_seconds"] = self.initialization_seconds + sum(self.stage_seconds["initialization"].values())
             result["perf/warmup_seconds"] = sum(self.stage_seconds["warmup"].values())
-        result.update(self.mpc_metrics())
-        result.update(self.hybrid_metrics())
-        result.update(self.rank_metrics)
         return result
 
     def call_hook(self, hook, method, *args):
@@ -857,21 +523,13 @@ class OnPolicyTrainer:
                 "next_episode": self.reports.next_episode}
 
     def checkpoint_progress(self):
-        return {**self._local_progress(), **(self._global_progress or {}),
-                "updates": self._updates, "optimizer_steps": self._optimizer_steps}
+        return self._local_progress()
 
     def counter_metrics(self):
         progress = self.checkpoint_progress()
         metrics = {"train/" + key: progress[key] for key in (
             "environment_steps", "physics_steps", "agent_steps", "completed_episodes", "updates")}
-        if getattr(self.agent, "hierarchical", None):
-            metrics.update({"hierarchical/ll_decisions": progress["environment_steps"],
-                            "hierarchical/hl_decisions": progress["agent_steps"],
-                            "hierarchical/hl_learner_samples": progress["agent_steps"],
-                            "hierarchical/simulated_seconds": progress["physics_steps"] * self.task.timestep})
         metrics["train/optimizer_steps_total"] = self._optimizer_steps
-        if self.continual is not None:
-            metrics.update(self.continual.progress_metrics())
         if self.process_collection:
             metrics.update({
                 "train/budget_step_overshoot": max(0, progress["environment_steps"] - self.total_steps) if self.total_steps is not None else 0,
@@ -889,37 +547,23 @@ class OnPolicyTrainer:
         from agents.common.checkpoints import RESUME_BOUNDARY, capture_rng, optimization_contract
         if not self.checkpoint_ready or getattr(self.agent, "_pending_batches", []):
             raise ValueError("Resumable checkpoints require a completed update with no pending trajectories")
-        if self.distributed and self._distributed_checkpoint is None:
-            raise ValueError("Distributed checkpoints require a synchronized checkpoint boundary")
-        progress = self.checkpoint_progress()
-        completed, total = ((progress["environment_steps"], self.total_steps) if self.total_steps is not None
-                            else (progress["completed_episodes"], self.n_episodes))
+        duration = time.perf_counter() - self._run_started if self._run_started is not None else 0.0
         return {"boundary": RESUME_BOUNDARY, "optimizer": self.agent.optimizer.state_dict(),
                 "scheduler": self.agent.scheduler.state_dict() if self.agent.scheduler is not None else None,
                 "optimization_contract": optimization_contract(self.agent),
-                "schedule_progress": completed / max(total, 1), "progress": self.checkpoint_progress(),
-                "budget": {"total_steps": self.total_steps, "n_episodes": self.n_episodes},
-                "rng": capture_rng(self.distributed.device if self.distributed else None),
+                "training_wall_seconds": self._prior_training_seconds + duration,
+                "schedule_progress": self._schedule_progress(), "progress": self.checkpoint_progress(),
+                "budget": {"total_steps": self.total_steps, "n_episodes": self.n_episodes,
+                           **({"schedule_steps": self.schedule_steps} if self.schedule_steps is not None else {})},
+                "rng": capture_rng(self.agent.device),
                 "recovery_seed": getattr(self.task.env, "seed", None) or 0,
                 "hooks": {type(hook).__name__: hook.state_dict() for hook in self.hooks
                           if hasattr(hook, "state_dict")},
-                "recovery": {"discard_partial_episode": True, "environment_schedules": "restart_at_seed"},
-                **({"distributed": self._distributed_checkpoint} if self.distributed else {})}
+                "recovery": {"discard_partial_episode": True, "environment_schedules": "restart_at_seed"}}
 
     def restore_training_state(self, state):
-        distributed_state = state.get("distributed")
-        if bool(distributed_state) != bool(self.distributed):
-            raise ValueError("Training recovery must retain distributed execution mode; use transfer to change mode")
-        if self.distributed:
-            expected = (self.distributed.world_size, self.parallel_envs, self.envs_per_worker)
-            actual = tuple(distributed_state[key] for key in ("world_size", "workers_per_rank", "envs_per_worker"))
-            if expected != actual:
-                raise ValueError("Distributed recovery requires the same world size and collector layout")
-            self._global_progress = dict(state["progress"])
-            local = distributed_state["ranks"][self.distributed.rank]
-            state = {**state, **local}
-            state["progress"] = {**local["progress"], "next_episode": self._global_progress["next_episode"]}
         self._resume_state = state
+        self._prior_training_seconds = state.get("training_wall_seconds", 0.0)
         progress = state["progress"]
         self._environment_steps, self._agent_steps, self._physics_steps = (
             progress["environment_steps"], progress["agent_steps"], progress["physics_steps"])
@@ -938,32 +582,32 @@ class OnPolicyTrainer:
         return self.checkpoint_progress()["environment_steps"]
 
     def _should_stop(self):
-        return self._distributed_stop or bool(getattr(self.agent, "should_stop", False)) or any(
+        return bool(getattr(self.agent, "should_stop", False)) or any(
             getattr(hook, "should_stop", False) for hook in self.hooks)
 
     def budget_reached(self):
-        if self.continual is not None:
-            return self.continual.complete
         if self.total_steps is not None:
             return self.checkpoint_progress()["environment_steps"] >= self.total_steps
         return self.n_episodes is not None and self.checkpoint_progress()["completed_episodes"] >= self.n_episodes
 
     def collection_budget_reached(self):
-        return (self.continual.stage_reached() if self.continual is not None
-                else self.budget_reached())
+        return self.budget_reached()
 
     def _diagnostic_stop_reached(self):
         # This limit is execution-only: it never shortens collection rollouts,
         # the LR horizon or the immutable budget stored for recovery.
         return self.stop_after_steps is not None and self.collected_steps >= self.stop_after_steps
 
+    def _schedule_progress(self):
+        if self.total_steps is not None:
+            horizon = self.schedule_steps or self.total_steps
+            return self._environment_steps / horizon
+        return self.reports.completed / max(self.n_episodes, 1)
+
     def _set_progress(self):
         setter = getattr(self.agent, "set_training_progress", None)
         if setter:
-            progress = self.checkpoint_progress()
-            completed, total = ((progress["environment_steps"], self.total_steps) if self.total_steps is not None
-                                else (progress["completed_episodes"], self.n_episodes))
-            setter(completed / max(total, 1))
+            setter(self._schedule_progress())
 
     def _process_factories(self):
         from training.process_collection import RaceEnvFactory
@@ -971,16 +615,13 @@ class OnPolicyTrainer:
                 else self.scenario["experiment"].get("seed"))
         # A missing seed still gets a reproducible worker schedule for this run.
         seed = 0 if seed is None else seed
-        options = {name: getattr(self.agent, name, default) for name, default in (
-            ("reward_mode", "individual"), ("team_reward_reduction", "mean"),
-            ("team_return_mode", None), ("critic_mode", None))}
+        options = {"reward_mode": "individual", "team_reward_reduction": "mean"}
         return [RaceEnvFactory(
-            self.scenario, self.scenario_dir, self.algorithm, self.run_id, worker + self.worker_offset,
-            self.parallel_envs * (self.distributed.world_size if self.distributed else 1),
-            self.reports.next_episode, (seed + (worker + self.worker_offset) * self.envs_per_worker) % 2**32,
+            self.scenario, self.scenario_dir, self.algorithm, self.run_id, worker,
+            self.parallel_envs,
+            self.reports.next_episode, (seed + (worker) * self.envs_per_worker) % 2**32,
             options, bool(self.reports.transition_hooks), self.focal_id,
-            dict(measure_stages=self.measure_stages, measure_mpc=self.measure_mpc,
-                 measure_hybrid=self.measure_hybrid, measure_cuda_sync=self.measure_cuda_sync),
+            dict(measure_stages=self.measure_stages, measure_cuda_sync=self.measure_cuda_sync),
             "cpu" if self.centralized_collection else str(self.collection_device), self.envs_per_worker,
             tuple(self._process_placement["cpu_affinity"]) if self._process_placement["cpu_affinity"] is not None else None)
             for worker in range(self.parallel_envs)]
@@ -1024,7 +665,7 @@ class OnPolicyTrainer:
         with self.measure_boundary("batch_reporting_numerics"):
             environments = batch["environment_id"].reshape(self.total_envs, steps)
             valid_environments = (environments == (torch.arange(
-                self.total_envs, device=environments.device) + self.environment_offset).unsqueeze(-1)).all(dim=1).tolist()
+                self.total_envs, device=environments.device)).unsqueeze(-1)).all(dim=1).tolist()
             episodes = batch["environment_episode"].reshape(self.total_envs, steps)
             starts = [[] for _ in range(self.total_envs)]
             for environment, index in (episodes[:, 1:] != episodes[:, :-1]).nonzero().tolist():
@@ -1032,9 +673,6 @@ class OnPolicyTrainer:
             counters = torch.stack((
                 batch["next", "decision_physics_steps"].reshape(self.total_envs, steps),
                 batch["next", "agent_steps"].reshape(self.total_envs, steps)), dim=-1).cumsum(dim=1)
-        ll_durations = batch.get(("next", "steps_to_next_obs"), None)
-        ll_prefix = (ll_durations.reshape(self.total_envs, steps).cumsum(dim=1).tolist()
-                     if getattr(self.agent, "hierarchical", None) else None)
         profiles = batch.get("worker_profile")
         legacy_events = batch.get(("next", "race_events"), None)
         durations = []
@@ -1057,7 +695,7 @@ class OnPolicyTrainer:
                     raise RuntimeError(f"Unexpected environment ID in worker {worker}, slot {local}")
             with detail("sampled_event_reconstruction") if detail else nullcontext():
                 if "race_events" in packet:
-                    events = dict(packet["race_events"].get(environment + self.environment_offset, ()))
+                    events = dict(packet["race_events"].get(environment, ()))
                 else:
                     location = (worker, local) if self.envs_per_worker > 1 else worker
                     events = {index: value for index, value in enumerate(legacy_events[location].tolist())
@@ -1075,17 +713,11 @@ class OnPolicyTrainer:
                     key = environment, local_episode
                     self._worker_policy_starts.setdefault(key, self._updates)
                     decisions = index - previous_index
-                    ll_decisions = (ll_prefix[environment][index] - (ll_prefix[environment][previous_index] if previous_index >= 0 else 0)
-                                    if ll_prefix is not None else decisions)
-                    self._environment_steps += ll_decisions
+                    self._environment_steps += decisions
                     self._physics_steps += physics - previous_physics
                     self._agent_steps += samples_count - previous_samples
                     self._pending_learning_steps += samples_count - previous_samples
                     previous_index, previous_physics, previous_samples = index, physics, samples_count
-                    for enabled, counts in ((self.measure_mpc, self.mpc_environment_decisions),
-                                            (self.measure_hybrid, self.hybrid_environment_decisions)):
-                        if enabled:
-                            counts[self._timing_phase] = counts.get(self._timing_phase, 0) + decisions
                     for method, args in events.get(index, ()):
                         if self.measure_stages:
                             report_events += 1
@@ -1100,7 +732,7 @@ class OnPolicyTrainer:
                                         reported_at_environment_steps=self._environment_steps,
                                         policy_version_start=self._worker_policy_starts.pop(key),
                                         policy_version_end=self._updates,
-                                        worker_id=worker + self.worker_offset)
+                                        worker_id=worker)
                             metrics.update(self.counter_metrics())
                             self.reports.pending_episodes.append((episode, reward, info, metrics))
                         else:
@@ -1174,13 +806,8 @@ class OnPolicyTrainer:
         self.cuda_upload_calls = 0
         self._rate_baseline = self._rate_counters()
         self._initial_updates = self._updates
-        self._synchronize_progress()
         self.process_cpu_seconds = dict.fromkeys(self.stage_seconds, 0.0)
         self._set_timing_phase("initialization")
-        self.mpc_totals = {}
-        self.mpc_environment_decisions = {}
-        self.hybrid_totals = {}
-        self.hybrid_environment_decisions = {}
         if total_steps is not None and (type(total_steps) is not int or total_steps <= 0):
             raise ValueError("total_steps must be a positive integer")
         if total_steps is None and (type(n_episodes) is not int or n_episodes < 0):
@@ -1189,8 +816,12 @@ class OnPolicyTrainer:
             raise ValueError("experiment.stop_after_steps requires a total_steps budget")
         if self._resume_state is not None:
             from utils.torch_io import validate_checkpoint_compatibility
-            validate_checkpoint_compatibility(self._resume_state["budget"], {
-                "total_steps": total_steps, "n_episodes": n_episodes})
+            budget = {"total_steps": total_steps, "n_episodes": n_episodes}
+            if self.schedule_steps is not None:
+                budget["schedule_steps"] = self.schedule_steps
+            if self._resume_state["budget"].get("schedule_steps") != self.schedule_steps:
+                raise ValueError("Recovery requires the same learning-rate schedule horizon")
+            validate_checkpoint_compatibility(self._resume_state["budget"], budget)
         for hook in self.hooks:
             bind = getattr(hook, "bind_trainer", None)
             if bind:
@@ -1221,10 +852,6 @@ class OnPolicyTrainer:
             nonlocal collection_started, update_environment_steps, update_physics_steps, update_agent_steps
             nonlocal collection_service_seconds
             if updated:
-                if self.distributed:
-                    names = ("train/rollout_steps", "train/rollout_agent_samples")
-                    totals = self.distributed.sum([updated[name] for name in names]).tolist()
-                    updated.update(zip(names, totals))
                 self._updates += 1
                 self._optimizer_steps += int(updated["train/optimizer_steps"])
                 decisions, physics, samples = self._rate_counters()[:3]
@@ -1234,17 +861,13 @@ class OnPolicyTrainer:
                     **self.performance_metrics(),
                     "train/update_environment_steps": decisions - update_environment_steps,
                     "train/update_physics_steps": physics - update_physics_steps,
-                    **({"hierarchical/last_collection_batch_ll_decisions": self._last_batch_ll_decisions,
-                        "hierarchical/collection_batch_ll_decisions": json.dumps(self._batch_ll_since_update)}
-                       if getattr(self.agent, "hierarchical", None) else {}),
                     "train/update_agent_samples": samples - update_agent_steps,
                     "perf/update_seconds": time.perf_counter() - update_started,
                     "perf/collection_seconds": max(0.0, update_started - collection_started - (
                         sum(self.service_seconds.values()) - collection_service_seconds)),
                 })
                 if process:
-                    frames = (int(self.distributed.sum(self._last_collection_batch_frames))
-                              if self.distributed else self._last_collection_batch_frames)
+                    frames = self._last_collection_batch_frames
                     requested = self.global_frames_per_batch
                     updated.update({
                         "train/update_sample_overshoot": max(0, updated["train/rollout_agent_samples"] - self.agent.n_steps),
@@ -1253,29 +876,16 @@ class OnPolicyTrainer:
                         "train/collection_batch_rounding": max(0, frames - requested),
                     })
                 update_environment_steps, update_physics_steps, update_agent_steps = decisions, physics, samples
-                if self.distributed:
-                    diagnostics = self.distributed.gather({
-                        **{key: value for key, value in self.performance_metrics().items()
-                           if not key.startswith("perf/ranks/")},
-                        "perf/local_environment_steps": self._environment_steps,
-                        "perf/local_agent_steps": self._agent_steps})
-                    self.rank_metrics = {f"perf/ranks/{rank}/{name.removeprefix('perf/')}": value
-                                         for rank, record in enumerate(diagnostics) for name, value in record.items()}
-                    updated.update(self.rank_metrics)
                 for hook in self.hooks:
                     self.call_hook(hook, "on_update", updated)
-                self._batch_ll_since_update.clear()
                 collection_started = time.perf_counter()
                 collection_service_seconds = sum(self.service_seconds.values())
             return updated
 
         def checkpoint_boundary():
             self.checkpoint_ready = True
-            self._cache_distributed_checkpoint()
             for hook in self.hooks:
                 self.call_hook(hook, "on_checkpoint_boundary")
-            if self.distributed:
-                self.distributed.broadcast(True)  # Rank-zero checkpoint writes have finished.
 
         def optimize(data):
             self._set_progress()
@@ -1309,14 +919,7 @@ class OnPolicyTrainer:
 
         stage_resources = ExitStack()
         try:
-            if self.measure_mpc and not process:
-                self._instrument_mpc(stage_resources)
-            if self.measure_hybrid and not process:
-                self._instrument_hybrid(stage_resources)
             self._instrument_stages(stage_resources)
-            require_source = getattr(self.agent, "_require_lora_source", None)
-            if require_source:
-                require_source()
             if not self.collection_budget_reached() and not self._diagnostic_stop_reached():
                 # Serial interrupts at an exact decision boundary. Processes
                 # consume whole synchronous batches and report their overshoot.
@@ -1446,7 +1049,6 @@ class OnPolicyTrainer:
                 iterator = iter(collector)
                 while True:
                     try:
-                        batch_ll_start = self._rate_counters()[0]
                         batch_started = time.perf_counter()
                         if self.measure_collector_startup and not self._collection_batches:
                             self.collector_startup["first_collection_begin_seconds"] = batch_started - startup_started
@@ -1496,13 +1098,9 @@ class OnPolicyTrainer:
                                 self.record_payload("retained", data)
                                 self.record_workload("fragment_count")
                     self._record_boundary("aggregation", aggregation_started)
-                    self._synchronize_progress()
-                    if getattr(self.agent, "hierarchical", None):
-                        self._last_batch_ll_decisions = self._rate_counters()[0] - batch_ll_start
-                        self._batch_ll_since_update.append(self._last_batch_ll_decisions)
-                    ready = ((self._global_pending_steps if self.distributed else self._pending_learning_steps)
-                             >= self.agent.n_steps or self.collection_budget_reached())
-                    if ready and (pending or self.distributed):
+                    ready = (self._pending_learning_steps >= self.agent.n_steps
+                             or self.collection_budget_reached())
+                    if ready and pending:
                         prepare_started = time.perf_counter()
                         with self.measure_boundary("trajectory_reconstruction"):
                             rollouts = (self._process_rollouts(pending, profile=self if self.measure_stages else None)
@@ -1515,14 +1113,13 @@ class OnPolicyTrainer:
                         pending, self._pending_learning_steps = ({} if process else []), 0
                         updated = bool(metrics)
                     with self.measure_boundary("episode_dispatch_nonservice", exclude_services=True):
-                        self._dispatch_episodes(metrics)
+                        self.reports.dispatch(metrics)
                     if updated:
                         checkpoint_boundary()
-                        if (self._timing_phase == "warmup"
+                        if (self._timing_phase == "warmup" and not self.collection_budget_reached()
                                 and self._updates - self._initial_updates >= self.profiling_warmup_updates):
                             self._set_timing_phase("steady")
                             self._steady_started, self._steady_baseline = time.perf_counter(), self._rate_counters()
-                    self._synchronize_progress()
                     if (self.collection_budget_reached() or self._should_stop()
                             or (updated and self._diagnostic_stop_reached())):
                         break
@@ -1543,8 +1140,6 @@ class OnPolicyTrainer:
             if finalize:
                 for hook in self.hooks:
                     self.call_hook(hook, "on_training_end")
-            if self.distributed:
-                self.distributed.broadcast(True)
         finally:
             stage_resources.close()
             shutdown_started = time.perf_counter()

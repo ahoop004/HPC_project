@@ -91,11 +91,7 @@ class Actor(SquashedGaussianActor):
 
 
 class Critic(nn.Module):
-    """Value function — maps obs (or global state for MAPPO) to scalar.
-
-    input_dim=obs_dim  for PPO (local obs)
-    input_dim=global_state_dim+n_trainable_agents for agent-conditioned MAPPO
-    """
+    """Value function from the local observation to a scalar."""
 
     def __init__(
         self,
@@ -206,9 +202,6 @@ def resolve_network_config(params, *, default_hidden_dims):
                 params.get("hidden_dims", default_hidden_dims))), f"network.{role}_hidden_dims")
             specs[role] = _resolve_model_spec(network.get(role, {}), architecture=architecture,
                 encoder=encoder, hidden_dims=dims, activation=activation, role=role)
-    if params.get("lora") is not None:
-        from agents.common.lora import validate_lora_spec
-        validate_lora_spec(specs["actor"], params["lora"])
     if (all(spec["architecture"] == "mlp" and spec["encoder"] == {"type": "identity"}
             for spec in specs.values()) and specs["actor"]["activation"] == specs["critic"]["activation"]):
         return dict(architecture="mlp", actor_hidden_dims=specs["actor"]["hidden_dims"],
@@ -250,51 +243,3 @@ def build_critic(input_dim, config, *, observation_contract=None):
     spec = model_spec(config, "critic")
     return Critic(input_dim, spec.get("hidden_dims", []), spec["activation"],
                   model_spec=spec, observation_contract=observation_contract)
-
-
-def route_actor(actor, agent_ids, *, actor_mode="shared", lora_config=None, input_dims=None):
-    """Apply routing after critic construction to preserve seeded initialization."""
-    if actor_mode not in {"shared", "independent"}:
-        raise ValueError("actor_mode must be shared or independent")
-    if actor_mode == "independent":
-        if lora_config is not None:
-            raise ValueError("Independent actors cannot also use LoRA")
-        from agents.common.independent import IndependentActors
-        return IndependentActors(actor, agent_ids)
-    if lora_config is not None:
-        from agents.common.lora import LoRAActor
-        return LoRAActor(actor, lora_config, len(agent_ids), input_dims)
-    return actor
-
-
-def expand_observation_inputs(state, expected, config, *, source_width, expand_inputs, role="actor",
-                              new_parameter_prefixes=()):
-    """Expand a validated feature prefix and retain newly initialized branches.
-
-    The head specification identifies its input projection. Everything else
-    must match exactly; callers validate the complete prepared state before use.
-    """
-    result = dict(state)
-    if new_parameter_prefixes:
-        added = {key for key in expected if key.startswith(new_parameter_prefixes)}
-        if not added or set(result) != set(expected) - added:
-            raise ValueError("Incompatible checkpoint actor: unexpected source or new-branch state keys")
-        result.update({key: expected[key].clone() for key in added})
-    if not expand_inputs:
-        return result
-    spec = model_spec(config, role)
-    if spec["architecture"] == "mlp":
-        key = "net.0.weight"
-    elif spec["architecture"] == "resmlp" and spec["input_projection"]:
-        key = "net.input_projection.0.weight"
-    else:
-        raise ValueError("Observation expansion requires a compatible MLP or residual MLP input projection")
-    weight, target = result.get(key), expected.get(key)
-    if (not isinstance(target, torch.Tensor) or target.ndim != 2
-            or not isinstance(weight, torch.Tensor) or weight.shape != (target.shape[0], source_width)
-            or weight.dtype != target.dtype or source_width >= target.shape[1]):
-        raise ValueError("First-layer weights do not match the observation-prefix dimensions")
-    expanded = torch.zeros_like(target)
-    expanded[:, :source_width] = weight
-    result[key] = expanded
-    return result

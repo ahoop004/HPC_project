@@ -1,18 +1,25 @@
 # @package _global_
 defaults:
 - ppo_lap_completion_pretrain
-- override /training: null
-- override /algorithm: ppo_profile
-- override /execution: serial_profile
-- override /simulation: serial_profile
 - _self_
 experiment:
-  name: ppo_serial_profile
-environment:
-  render: false
+  name: ppo_profile
+  total_steps: 262144
+  parallel_envs: 1
+  envs_per_worker: 1
+  measure_services: true
+  profiling_warmup_updates: 1
+execution:
+  params:
+    device: cpu
+algorithm:
+  params:
+    n_steps: 32768
+    lr_schedule: constant
+    learning_rate_end: null
+checkpoint:
+  every_steps: 65536
 evaluation:
-  enabled: false
-wandb:
   enabled: false
 logging:
   physics_episodes: false

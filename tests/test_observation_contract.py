@@ -40,14 +40,19 @@ def race_env(request, monkeypatch):
     monkeypatch.chdir(ROOT)
     monkeypatch.setenv("PYGLET_HEADLESS", "true")
     scenario = load_and_expand_scenario(
-        str(ROOT / "scenarios/mappo_2v2_completion_scratch.yaml")
+        str(ROOT / "scenarios/ppo_lap_completion_pretrain.yaml")
     )
     config = apply_map_split(scenario["environment"], scenario["experiment"], "train")
     if request.param == "legacy_st":
         config["vehicle_params"] = {"model": "legacy_st"}
         config.pop("friction", None)
     config["max_steps"] = 3
-    env = create_environment(config, scenario["agents"], seed=42)
+    config["random_spawn"] = {"enabled": False}
+    config["spawn"] = {"policy": "centerline_relative", "centerline": {"mode": "fixed"},
+                       "offsets": {"s_offset": 2.0}}
+    config["terminate_on_collision"] = False
+    agents = {f"car_{index}": scenario["agents"]["car_0"] for index in range(3)}
+    env = create_environment(config, agents, seed=42)
     try:
         yield env
     finally:
@@ -106,6 +111,7 @@ def test_reset_and_step_observation_contract(race_env, sensors):
 
 def test_lidar_alias_after_terminal_vehicle_removal(race_env):
     env = race_env
+    env.terminate_on_collision = dict.fromkeys(env.possible_agents, True)
     # Use the supported terminal-car removal path, which refreshes scans
     # after observation assembly when a collision removes an obstacle.
     from env.state_buffer import TerminalAgentConfig

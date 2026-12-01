@@ -20,16 +20,6 @@ def create_race_task(scenario, *, scenario_dir=None, mode="train", render_mode=N
         if scenario_dir is None:
             scenario_dir = path.parent
     scenario = deepcopy(scenario)
-    hierarchy = scenario.get("hierarchical", {})
-    evaluation = mode in ("eval", "evaluation", "test")
-    if hierarchy.get("enabled", False):
-        from hierarchical.selectors import COMPOSITION_BASELINES
-
-        if hierarchy.get("selector", {}).get("type") in COMPOSITION_BASELINES:
-            if not evaluation:
-                raise ValueError("Composition baselines are evaluation-only")
-            if any(not entry.get("sha256") for entry in hierarchy["bank"]["skills"]):
-                raise ValueError("Composition baselines require a pinned hash for every skill checkpoint")
     if scenario_dir is None:
         source = scenario.get("_configuration", {}).get("source")
         scenario_dir = Path(source).parent if source else Path.cwd()
@@ -59,22 +49,6 @@ def create_race_task(scenario, *, scenario_dir=None, mode="train", render_mode=N
             env, policy_agents=ids, fixed_controllers=controllers, obs_composers=obs,
             reward_composers=rewards, action_composers=actions, action_repeat=repeat,
         )
-        if hierarchy.get("enabled", False):
-            from hierarchical.bank import shared_adapter_bank, shared_residual_bank
-            from hierarchical.composition import hierarchical_action_spec
-            from hierarchical.task import HierarchicalTask
-            config = scenario["hierarchical"]
-            backend = hierarchical_action_spec(config).backend
-            bank_factory = shared_residual_bank if backend == "shared_residual" else shared_adapter_bank
-            bank = bank_factory(config["bank"], spec=task.spec, device="cpu")
-            from training.algorithms import resolve_training_params
-            from utils.torch_io import validate_checkpoint_compatibility
-            ll_params = resolve_training_params(scenario["agents"][ids[0]], scenario)
-            validate_checkpoint_compatibility(bank.metadata["contracts"], {
-                "physics": ll_params["_physics_contract"]})
-            validate_checkpoint_compatibility(bank.metadata["contracts"]["actions"], {
-                "contract": ll_params["_action_contract"]})
-            task = HierarchicalTask(task, bank, config, evaluation=evaluation)
         return task
     except BaseException:
         env.close()

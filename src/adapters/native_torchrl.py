@@ -1,164 +1,21 @@
 """Native TorchRL translation of RaceTask with fixed learner slots."""
 from __future__ import annotations
 
-from abc import ABCMeta
 
 import numpy as np
 import torch
 from tensordict import NonTensorData, TensorDict, TensorDictBase
-from torchrl.data import Bounded, Categorical, Composite, MultiCategorical, NonTensor, Unbounded
-from torchrl.data.tensor_specs import BoundedContinuous
+from torchrl.data import Bounded, Categorical, Composite, NonTensor, Unbounded
 from torchrl.envs import EnvBase
 
 from adapters.rewards import RewardMapping
 from tasks import RaceTaskProtocol, TaskSnapshot, TaskStep
 
 
-class _ContinuousSpecMeta(type(Bounded)):
-    # Bounded's factory normally replaces subclasses with BoundedContinuous.
-    __call__ = ABCMeta.__call__
-
-
-class _Simplex(BoundedContinuous, metaclass=_ContinuousSpecMeta):
-    _duration_tail = 0
-
-    def __init__(self, *args, simplex_width=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        if simplex_width is not None and (
-                not self.ndim or simplex_width < 2 or (self.shape[-1] - self._duration_tail) % simplex_width
-                or not self.dtype.is_floating_point):
-            raise ValueError("Expected a flat floating-point action with complete simplexes")
-        self.simplex_width = simplex_width
-
-    def _simplexes(self, value):
-        if self.simplex_width is None:
-            return value
-        return value.unflatten(-1, (value.shape[-1] // self.simplex_width, self.simplex_width))
-
-    def rand(self, shape=None):
-        shape = torch.Size() if shape is None else torch.Size(shape)
-        concentration = self._simplexes(super().zero().add_(1))
-        return torch.distributions.Dirichlet(concentration).sample(shape).reshape(*shape, *self.shape)
-
-    def zero(self, shape=None):
-        return super().zero(shape).fill_(1 / (self.simplex_width or self.shape[-1]))
-
-    def is_in(self, value):
-        if self.simplex_width is not None and (not value.ndim or value.shape[-1] != self.shape[-1]):
-            return False
-        if not super().is_in(value):
-            return False
-        return self._normalized(value)
-
-    def _normalized(self, value):
-        total = self._simplexes(value).sum(-1)
-        return torch.allclose(total, torch.ones_like(total), atol=1e-5, rtol=1e-5)
-
-    def _normalize(self, value):
-        simplexes = self._simplexes(value)
-        total = simplexes.sum(dim=-1, keepdim=True)
-        return torch.where(total > 0, simplexes / total, 1 / simplexes.shape[-1]).reshape_as(value)
-
-    def _project(self, value):
-        return self._normalize(super()._project(value.nan_to_num()))
-
-    # Bounded reconstructs specs from bounds and shape during batch operations.
-    def _preserve_layout(self, spec):
-        if self.simplex_width is not None or self._duration_tail:
-            if not spec.ndim or spec.shape[-1] != self.shape[-1]:
-                raise ValueError("Batch operations must preserve the flattened simplex event dimension")
-            spec.simplex_width = self.simplex_width
-        return spec
-
-    def __eq__(self, other):
-        return super().__eq__(other) and self.simplex_width == other.simplex_width
-
-    def clone(self):
-        return self._preserve_layout(super().clone())
-
-    def expand(self, *shape):
-        return self._preserve_layout(super().expand(*shape))
-
-    def squeeze(self, dim=None):
-        return self._preserve_layout(super().squeeze(dim))
-
-    def unsqueeze(self, dim):
-        return self._preserve_layout(super().unsqueeze(dim))
-
-    def unbind(self, dim=0):
-        return tuple(self._preserve_layout(spec) for spec in super().unbind(dim))
-
-    def __getitem__(self, index):
-        return self._preserve_layout(super().__getitem__(index))
-
-    def _reshape(self, shape):
-        return self._preserve_layout(super()._reshape(shape))
-
-    def _unflatten(self, dim, sizes):
-        return self._preserve_layout(super()._unflatten(dim, sizes))
-
-    def to(self, dest):
-        spec = super().to(dest)
-        if (self.simplex_width is None and not self._duration_tail) or spec is self:
-            return spec
-        return type(self)(spec.low, spec.high, shape=spec.shape, dtype=spec.dtype, device=spec.device,
-                          simplex_width=self.simplex_width)
-
-    @classmethod
-    def __torch_function__(cls, func, types, args=(), kwargs=None):
-        spec = super().__torch_function__(func, types, args, kwargs)
-        if func is torch.index_select and isinstance(spec, cls):
-            source = args[0] if args else kwargs["input"]
-            if source.simplex_width is not None or source._duration_tail:
-                dim = args[1] if len(args) > 1 else kwargs["dim"]
-                if dim % source.ndim == source.ndim - 1:
-                    raise ValueError("Cannot index-select the flattened simplex event dimension")
-            return source._preserve_layout(spec)
-        return spec
-
-
-class _CompositionWithDuration(_Simplex):
-    """Continuous routing followed by one categorical ID in the same float tensor."""
-    _duration_tail = 1
-
-    def rand(self, shape=None):
-        value = self.zero(shape)
-        routing = value[..., :-1]
-        if self.simplex_width:
-            simplexes = self._simplexes(routing)
-            routing.copy_(torch.distributions.Dirichlet(torch.ones_like(simplexes)).sample().reshape_as(routing))
-        else:
-            routing.normal_()
-        n_choices = int(self.high.flatten()[-1]) + 1
-        value[..., -1] = torch.randint(n_choices, value.shape[:-1], device=value.device)
-        return value
-
-    def zero(self, shape=None):
-        value = BoundedContinuous.zero(self, shape)
-        if self.simplex_width:
-            value[..., :-1].fill_(1 / self.simplex_width)
-        return value
-
-    def is_in(self, value):
-        if not value.ndim or value.shape[-1] != self.shape[-1]:
-            return False
-        return (BoundedContinuous.is_in(self, value) and torch.isfinite(value).all()
-                and (value[..., -1] == value[..., -1].trunc()).all()
-                and (not self.simplex_width or self._normalized(value[..., :-1])))
-
-    def _project(self, value):
-        result = BoundedContinuous._project(self, value.nan_to_num())
-        if self.simplex_width:
-            result[..., :-1] = self._normalize(result[..., :-1])
-        index = result[..., -1]
-        index.masked_fill_(index != index.trunc(), 0)
-        return result
-
 class NativeRaceTorchRLEnv(EnvBase):
     """One unbatched race; agents are a nested batch, never environment batches.
 
-    Vector observations are right-padded to the largest learner width; the
-    task specification retains individual widths for per-agent LoRA routing.
+    Vector observations are right-padded to the largest learner width.
     Root done flags reset the physical race. Agent flags retain individual
     boundaries as observations: registering them in done_spec would advance
     Collector trajectory IDs at retirement. ``learning`` describes the existing
@@ -195,12 +52,10 @@ class NativeRaceTorchRLEnv(EnvBase):
         widths = {task.observation_space(aid).shape for aid in self.agent_ids}
         if any(len(width) != 1 for width in widths):
             raise ValueError("The agents group requires vector observations")
-        self.hierarchical = getattr(task, "hierarchical", False)
-        self.categorical = self.hierarchical and getattr(task, "categorical", True)
         self.action_width = task.action_space(self.agent_ids[0]).shape[0]
         for aid in self.agent_ids:
             spec = task.action_space(aid)
-            if not self.hierarchical and (spec.shape != (2,) or not (np.all(spec.low == -1) and np.all(spec.high == 1))):
+            if spec.shape != (2,) or not (np.all(spec.low == -1) and np.all(spec.high == 1)):
                 raise ValueError("Policy actions must be normalized float32 vectors of shape (2,)")
         self.group_map = {"agents": list(self.agent_ids)}
         self.reward_mapping = RewardMapping(reward_mode, team_reward_reduction)
@@ -248,30 +103,9 @@ class NativeRaceTorchRLEnv(EnvBase):
             elapsed_seconds=real((1,)), device=self.device,
         )
         action_shape = (n, self.action_width)
-        adaptive = self.hierarchical and task.action_contract.durations
-        if self.categorical and adaptive:
-            action_spec = MultiCategorical([task.n_skills, len(adaptive)], shape=action_shape,
-                                           dtype=torch.int64, device=self.device)
-        elif self.categorical:
-            action_spec = Categorical(task.n_skills, shape=action_shape, dtype=torch.int64, device=self.device)
-        elif self.hierarchical:
-            if task.action_contract.durations:
-                bounds = task.action_space(self.agent_ids[0])
-                action_spec = _CompositionWithDuration(
-                    bounds.low[None], bounds.high[None], shape=action_shape, dtype=torch.float32, device=self.device,
-                    simplex_width=task.n_skills if task.action_contract.simplex else None)
-            elif task.action_contract.simplex:
-                width = task.n_skills if task.action_contract.layerwise else None
-                action_spec = _Simplex(0, 1, shape=action_shape, dtype=torch.float32,
-                                       device=self.device, simplex_width=width)
-            else:
-                action_spec = real(action_shape)
-        else:
-            action_spec = Bounded(-1, 1, shape=action_shape, dtype=torch.float32, device=self.device)
+        action_spec = Bounded(-1, 1, shape=action_shape, dtype=torch.float32, device=self.device)
         self.action_spec = Composite(agents=Composite(
             action=action_spec, shape=(n,), device=self.device), device=self.device)
-        if self.hierarchical:
-            self.observation_spec["steps_to_next_obs"] = count((1,))
         if environment_id is not None:
             self.observation_spec["environment_id"] = count((1,))
             self.observation_spec["environment_episode"] = count((1,))
@@ -320,8 +154,6 @@ class NativeRaceTorchRLEnv(EnvBase):
             self.on_reset(snapshot)
         if self.render_mode == "human":
             self.task.render()
-        if self.hierarchical:
-            output["steps_to_next_obs"] = self._tensor([self.task.last_duration], torch.int64)
         return output
 
     def _on_physics_step(self, substep):
@@ -336,7 +168,7 @@ class NativeRaceTorchRLEnv(EnvBase):
         action = tensordict.get(("agents", "action"), None)
         if not isinstance(action, torch.Tensor) or action.shape != (len(self.agent_ids), self.action_width):
             raise ValueError("agents.action has an incompatible shape")
-        if action.dtype != (torch.int64 if self.categorical else torch.float32):
+        if action.dtype != torch.float32:
             raise ValueError("agents.action has an incompatible dtype")
         active = set(self.snapshot.agents)
         def policy_actions():
@@ -364,8 +196,6 @@ class NativeRaceTorchRLEnv(EnvBase):
         if self.environment_id is not None and not self.batch_reports:
             output["race_events"] = NonTensorData(self.report_events)
             self.report_events = []
-        if self.hierarchical:
-            output["steps_to_next_obs"] = self._tensor([self.task.last_duration], torch.int64)
         return output
 
     @staticmethod

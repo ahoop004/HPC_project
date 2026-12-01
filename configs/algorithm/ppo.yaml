@@ -5,10 +5,8 @@ optimizer: adam
 optimizer_kwargs: {}
 advantage_estimator: gae
 critic_loss: l2
-observation_extension: null
 critic_input: local_observation
 critic_sharing: independent
-transfer_scope: actor_and_critic
 params:
   progress_unit: environment_steps
   update_version: torchrl-ppo-v1

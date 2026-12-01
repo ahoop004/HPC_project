@@ -10,7 +10,6 @@ from torchrl.data import LazyTensorStorage, SamplerWithoutReplacement, TensorDic
 from tensordict import NonTensorData, TensorDict
 
 from test_torchrl_ppo import Capture, trainer, agent, rollout
-from test_torchrl_mappo import learner, transition, IDS
 from training.hooks import CSVHook, CheckpointHook, EvaluationCheckpointHook, WandbHook
 from loggers.csv_logger import CSVLogger
 
@@ -153,7 +152,7 @@ def test_console_reports_every_completed_episode_with_lap_fields(lap_completion)
     ]
 
 
-@pytest.mark.parametrize("algorithm", ["ppo", "mappo"])
+@pytest.mark.parametrize("algorithm", ["ppo"])
 @pytest.mark.parametrize("learner_device,collection_device,workers,envs_per_worker,collection_backend", [
     (*case, "process") for case in [
         ("cpu", None, 1, 1), ("cpu", None, 2, 1), ("cpu", None, 2, 2),
@@ -412,16 +411,13 @@ def test_process_reporting_keeps_prefix_counters_and_policy_starts(envs_per_work
     training._environment_steps, training._physics_steps, training._agent_steps = 10, 20, 30
     training._pending_learning_steps = 5
     training._worker_policy_starts = {(0, 0): 1}
-    training.measure_mpc = training.measure_hybrid = True
     phase = training._timing_phase
-    training.mpc_environment_decisions[phase] = 10
-    training.hybrid_environment_decisions[phase] = 10
     monkeypatch.setattr(training, "_receive_worker_profile", lambda *args: None)
     seen = []
     training.hooks = training.reports.transition_hooks = [object()]
     monkeypatch.setattr(training, "call_hook", lambda hook, method, *args: seen.append(
         (method, args, training._environment_steps, training._physics_steps, training._agent_steps,
-         training._pending_learning_steps, training.mpc_environment_decisions[phase])))
+         training._pending_learning_steps)))
     streams = []
     for environment in range(2 * envs_per_worker):
         rows = []
@@ -455,9 +451,9 @@ def test_process_reporting_keeps_prefix_counters_and_policy_starts(envs_per_work
     batch["policy_version"] = torch.full((*batch.batch_size, 1), -1)
     training._receive_process_batch(batch)
     assert seen == [
-        ("on_step", ("first",), 11, 22, 32, 7, 11),
-        ("on_episode_start", ({"episode": 8},), 13, 26, 35, 10, 13),
-        ("on_step", ("next",), 13, 26, 35, 10, 13),
+        ("on_step", ("first",), 11, 22, 32, 7),
+        ("on_episode_start", ({"episode": 8},), 13, 26, 35, 10),
+        ("on_step", ("next",), 13, 26, 35, 10),
     ]
     episodes = training.reports.pending_episodes
     assert [metrics["train/environment_steps"] for _, _, _, metrics in episodes] == [12, 15]
@@ -475,8 +471,7 @@ def test_process_reporting_keeps_prefix_counters_and_policy_starts(envs_per_work
     assert [row[3]["race_record"]["completion_index"] for row in capture.episodes] == [0, 1]
     assert [row[3]["train/environment_steps"] for row in capture.episodes] == [12, 15]
     assert training._worker_policy_starts == {(environment, 0): 2 for environment in range(1, 2 * envs_per_worker)}
-    assert training._environment_steps == training.mpc_environment_decisions[phase] == 10 + batch.numel()
-    assert training.hybrid_environment_decisions[phase] == 10 + batch.numel()
+    assert training._environment_steps == 10 + batch.numel()
     assert training._physics_steps == 20 + 12 * 2 * envs_per_worker
     assert training._agent_steps == 30 + 5 * 2 * envs_per_worker
     assert training._pending_learning_steps == 5 + 5 * 2 * envs_per_worker
@@ -495,39 +490,6 @@ def test_process_reporting_keeps_prefix_counters_and_policy_starts(envs_per_work
     training.hooks = training.reports.transition_hooks = []
     with pytest.raises(RuntimeError, match="Unexpected environment ID"):
         training._receive_process_batch(batch)
-
-
-@pytest.mark.parametrize("single_chunk", [False, True])
-@pytest.mark.parametrize("detail_samples", [None, 0, 2])
-def test_process_rollouts_preserve_races_masks_and_fixed_only_endpoints(single_chunk, detail_samples):
-    from training.on_policy import OnPolicyTrainer
-
-    policy = learner()
-    rows = []
-    for step, (episode, ids, terminal) in enumerate([
-            (0, IDS, False), (0, ["car_1"], True), (0, [], False),
-            (1, [], False), (2, IDS, False), (2, ["car_1"], False)]):
-        row = transition(policy, ids, step, step + 1, terminal=terminal)
-        row["environment_episode"] = torch.tensor([episode])
-        rows.append(row)
-    data = torch.stack(rows)
-    chunks = [data] if single_chunk else [data[:1], data[1:4], data[4:]]
-    profile = None
-    if detail_samples is not None:
-        profile, _ = trainer(Capture(False))
-        profile.measure_stages, profile.profiling_detail_samples = True, detail_samples
-    rollouts = OnPolicyTrainer._process_rollouts({0: chunks, 1: [data[2:4]]}, profile=profile)
-    assert len(rollouts) == 2
-    for actual, expected in zip(rollouts, [data[:2], data[4:]]):
-        assert actual.batch_size == expected.batch_size
-        for key in expected.keys(True, True):
-            torch.testing.assert_close(actual[key], expected[key], rtol=0, atol=0)
-    assert rollouts[0][-1]["next", "learning", "terminated"].item()
-    assert not rollouts[1][-1]["next", "learning", "done"].item()
-    if profile:
-        assert profile.workload_counts["initialization"]["trajectory_count"] == 2
-        assert profile.workload_counts["initialization"]["trajectory_rows"] == 4
-        assert profile.boundary_calls["initialization"].get("sampled_inactive_filtering", 0) == detail_samples
 
 
 def test_worker_batch_reports_preserve_reset_order_and_packet_lifetime(monkeypatch):
@@ -758,60 +720,6 @@ def test_payload_footprint_deduplicates_aliases_without_tensor_movement(monkeypa
     assert tensor_payload(data, source_device="cuda") == (0, 0)
 
 
-@pytest.mark.parametrize("algorithm,validity_mask", [("ppo", False), ("ppo", True), ("mappo", False)])
-def test_rollout_selection_shares_tensors_and_limits_replay_payload(algorithm, validity_mask, monkeypatch):
-    from agents.torchrl_updates import PPO_OPTIMIZATION_KEYS, MAPPO_OPTIMIZATION_KEYS
-    from training.runtime import tensor_payload
-
-    policy = agent() if algorithm == "ppo" else learner()
-    if algorithm == "ppo":
-        data = rollout(policy.policy, [1, 2])
-        data["agents"] = TensorDict({"observation": data["observation"].unsqueeze(-2),
-                                     "active": torch.ones(2, 1, 1, dtype=torch.bool)}, [2, 1])
-        data["next", "agents"] = TensorDict({name: data["next", name].unsqueeze(-2)
-            for name in ("observation", "reward", "done", "terminated")}, [2, 1])
-    else:
-        data = torch.stack([transition(policy, IDS, 0, 1, False),
-                            transition(policy, ["car_1"], 1, 2, True)])
-    data["environment_episode"] = torch.zeros(2, 1, dtype=torch.int64)
-    data["physical"] = TensorDict({"unused": torch.zeros(2, 100)}, [2])
-    data["collector", "traj_ids"] = torch.zeros(2, dtype=torch.int64)
-    if validity_mask:
-        data["collector", "mask"] = torch.tensor([[True], [False]])
-    original_keys = set(data.keys(True, True))
-    retained = policy.select_rollout(data, retain_episode=True)
-    assert set(data.keys(True, True)) == original_keys
-    assert "environment_episode" in retained and "physical" not in retained
-    assert ("collector" in retained) == validity_mask
-    assert tensor_payload(retained)[1] < tensor_payload(data)[1]
-    for key in retained.keys(True, True):
-        assert retained[key].untyped_storage().data_ptr() == data[key].untyped_storage().data_ptr()
-    owned = retained.clone()
-    observation_key = "observation" if algorithm == "ppo" else ("agents", "observation")
-    expected = owned[observation_key].clone()
-    data[observation_key].fill_(-100)
-    torch.testing.assert_close(owned[observation_key], expected, rtol=0, atol=0)
-
-    extend = TensorDictReplayBuffer.extend
-    replay_keys = []
-    def check_payload(replay, samples, *args, **kwargs):
-        replay_keys.append(set(samples.keys(True, True)))
-        return extend(replay, samples, *args, **kwargs)
-    monkeypatch.setattr(TensorDictReplayBuffer, "extend", check_payload)
-    seen_gae = []
-    handle = policy.gae.register_forward_pre_hook(lambda module, args: seen_gae.append(
-        set(args[0].keys(True, True))))
-    try:
-        policy.update_rollouts([owned])
-    finally:
-        handle.remove()
-    assert seen_gae and all("environment_episode" not in keys for keys in seen_gae)
-    expected_keys = set(PPO_OPTIMIZATION_KEYS if algorithm == "ppo" else MAPPO_OPTIMIZATION_KEYS)
-    if validity_mask:
-        expected_keys.add(("collector", "mask"))
-    assert replay_keys == [expected_keys]
-
-
 @pytest.mark.parametrize("source,destination,size", [
     ("cpu", "cpu", 1), ("cpu", "cpu", 3), ("cpu", "cuda", 1),
     ("cpu", "cuda", 3), ("cuda", "cuda", 1), ("cuda", "cuda", 3),
@@ -934,7 +842,7 @@ def test_parent_attribution_with_reused_collector_batch(monkeypatch):
     assert training.performance_metrics()["perf/workload/warmup/mean_trajectory_length"] == 4
 
 
-@pytest.mark.parametrize("algorithm", ["ppo", "mappo"])
+@pytest.mark.parametrize("algorithm", ["ppo"])
 @pytest.mark.parametrize("detail_samples", [0, 2])
 @pytest.mark.parametrize("device", ["cpu", "cuda"])
 def test_learner_attribution_preserves_gae_gradients_optimizer_and_rng(algorithm, detail_samples, device, monkeypatch):
@@ -942,18 +850,12 @@ def test_learner_attribution_preserves_gae_gradients_optimizer_and_rng(algorithm
 
     if device == "cuda" and not torch.cuda.is_available():
         pytest.skip("CUDA hardware unavailable")
-    factory = agent if algorithm == "ppo" else learner
-    source = factory(n_epochs=2)
-    plain, measured = factory(n_epochs=2, device=device), factory(n_epochs=2, device=device)
+    source = agent(n_epochs=2)
+    plain, measured = agent(n_epochs=2, device=device), agent(n_epochs=2, device=device)
     for module in ("actor", "critic"):
         for policy in (plain, measured):
             getattr(policy, module).load_state_dict(getattr(source, module).state_dict())
-    if algorithm == "ppo":
-        fragments = [rollout(source.policy, [1, 2], done=[False, True]), rollout(source.policy, [10, 11, 12])]
-    else:
-        fragments = [torch.stack([transition(source, IDS, 0, 1, False),
-                                  transition(source, ["car_1"], 1, 2, True)]),
-                     torch.stack([transition(source, IDS, 0, 3, False)])]
+    fragments = [rollout(source.policy, [1, 2], done=[False, True]), rollout(source.policy, [10, 11, 12])]
     training, _ = trainer(Capture(False))
     training.agent, training.process_collection = measured, True
     training.measure_stages, training.profiling_detail_samples = True, detail_samples
@@ -970,8 +872,7 @@ def test_learner_attribution_preserves_gae_gradients_optimizer_and_rng(algorithm
         with ExitStack() as resources:
             for parameter in policy._optim_parameters:
                 resources.callback(parameter.register_hook(lambda g: gradients.append(g.detach().clone())).remove)
-            value_keys = ([("agents", name) for name in ("advantage", "value_target")]
-                          if algorithm == "mappo" else ["advantage", "value_target"])
+            value_keys = ["advantage", "value_target"]
             resources.callback(policy.gae.register_forward_hook(
                 lambda m, a, out: gae.append(tuple(out[key].detach().clone() for key in value_keys))).remove)
             resources.callback(policy.loss_module.register_forward_hook(
@@ -998,54 +899,13 @@ def test_learner_attribution_preserves_gae_gradients_optimizer_and_rng(algorithm
     assert measured.profile_region is None and measured.profile_count is None
 
 
-@pytest.mark.parametrize("measure_mpc", [False, True])
-def test_stage_profiling_preserves_updates_and_restores_instance_methods(measure_mpc):
-    plain_capture, measured_capture = Capture(False), Capture(False)
-    plain, _ = trainer(plain_capture)
-    measured, _ = trainer(measured_capture)
-    measured.measure_stages = True
-    measured.measure_mpc = measure_mpc
-    for module in ("actor", "critic"):
-        getattr(measured.agent, module).load_state_dict(getattr(plain.agent, module).state_dict())
-    rng = torch.random.get_rng_state()
-    plain.train(total_steps=9)
-    torch.random.set_rng_state(rng)
-    measured.train(total_steps=9)
-    assert plain.checkpoint_progress() == measured.checkpoint_progress()
-    for module in ("actor", "critic"):
-        for key, value in getattr(plain.agent, module).state_dict().items():
-            torch.testing.assert_close(value, getattr(measured.agent, module).state_dict()[key], rtol=0, atol=0)
-    stages = measured.stage_seconds
-    for phase in ("warmup", "steady"):
-        assert all(stages[phase][name] > 0 for name in (
-            "collector", "environment_adapter", "action_conversion", "race_bookkeeping_reward",
-            "observation_state", "policy_inference", "gae", "optimization",
-            "tensor_construction", "tensor_copy", "metric_reduction"))
-    assert measured.stage_calls["warmup"]["optimization"] == 1
-    assert measured.stage_calls["steady"]["optimization"] == 2
-    assert "forward" not in vars(measured.agent.collection_policy)
-    assert measured.agent.profile_call is None
-    metrics = measured.performance_metrics()
-    assert metrics["perf/initialization_seconds"] >= 0 and metrics["perf/warmup_seconds"] > 0
-    assert all(metrics[f"perf/{name}_per_second"] > 0 for name in (
-        "environment_steps", "physics_steps", "learner_samples", "optimizer_steps"))
-    assert measured.workload_counts["warmup"]["trajectory_count"] == 1
-    assert measured.workload_counts["steady"]["trajectory_count"] == 2
-    assert metrics["perf/workload/steady/mean_trajectory_length"] == 2.5
-    for phase in ("warmup", "steady"):
-        assert measured.boundary_calls[phase]["replay_population"] == measured.stage_calls[phase]["optimization"]
-        assert all(math.isfinite(v) and v >= 0 for v in measured.boundary_seconds[phase].values())
-    assert not any(plain.workload_counts.values()) and not any(plain.boundary_calls.values())
-
-
-@pytest.mark.parametrize("algorithm", ["ppo", "mappo"])
+@pytest.mark.parametrize("algorithm", ["ppo"])
 @pytest.mark.parametrize("detail_samples", [None, 2])
 def test_kl_gate_preserves_parameters_before_first_optimizer_step(algorithm, detail_samples):
     from contextlib import ExitStack
 
-    policy = agent(target_kl=1e-6) if algorithm == "ppo" else learner(target_kl=1e-6)
-    data = rollout(policy.policy, [0, 1, 2]) if algorithm == "ppo" else torch.stack(
-        [transition(policy, IDS, step, 1, terminal=step == 2) for step in range(3)])
+    policy = agent(target_kl=1e-6)
+    data = rollout(policy.policy, [0, 1, 2])
     with torch.no_grad():
         policy.actor.net[0].bias.add_(10)
     before = {key: value.clone() for key, value in policy.actor.state_dict().items()}
@@ -1078,14 +938,13 @@ def test_minibatch_sampler_visits_every_sample_once_including_short_tail():
         assert torch.cat(samples).sort().values.tolist() == list(range(5))
 
 
-@pytest.mark.parametrize("algorithm", ["ppo", "mappo"])
+@pytest.mark.parametrize("algorithm", ["ppo"])
 def test_disabling_kl_gate_preserves_losses_and_optimizer_behavior(algorithm):
-    policy = agent() if algorithm == "ppo" else learner()
-    checked = agent(target_kl=100) if algorithm == "ppo" else learner(target_kl=100)
+    policy = agent()
+    checked = agent(target_kl=100)
     checked.actor.load_state_dict(policy.actor.state_dict())
     checked.critic.load_state_dict(policy.critic.state_dict())
-    data = rollout(policy.policy, list(range(5))) if algorithm == "ppo" else torch.stack(
-        [transition(policy, IDS, step, 1, terminal=step == 4) for step in range(5)])
+    data = rollout(policy.policy, list(range(5)))
     rng = torch.random.get_rng_state()
     calls = []
     with policy.actor.register_forward_hook(lambda *args: calls.append(None)):
@@ -1100,259 +959,3 @@ def test_disabling_kl_gate_preserves_losses_and_optimizer_behavior(algorithm):
     for module in ("actor", "critic"):
         for name, value in getattr(policy, module).state_dict().items():
             torch.testing.assert_close(value, getattr(checked, module).state_dict()[name], rtol=0, atol=0)
-
-
-@pytest.mark.parametrize("algorithm", ["ppo", "mappo"])
-def test_fixed_only_final_budget_reports_counters_without_a_fake_update(algorithm, tmp_path):
-    from test_race_task import make_task
-    from test_native_torchrl_env import team_task
-    from training.on_policy import OnPolicyTrainer
-    from training.hooks import ConsoleHook
-    from agents.torchrl_mappo import TorchRLMAPPOAgent
-    from test_torchrl_mappo import BOUNDS, params
-
-    if algorithm == "ppo":
-        task, _, _ = make_task({1: (("learner",), False, ("learner",), ()),
-                                5: ((), True, (), ("opponent",))}, repeat=2)
-        task.env.render_mode = None
-        task.env.close = lambda: None
-        policy = agent(n_steps=1)
-        budget, physics, samples, updates = 3, 5, 1, 1
-    else:
-        task = team_task({1: (("car_0",), False, ("car_0",), ()),
-                          3: (("car_1",), False, ("car_1",), ()),
-                          5: ((), True, (), ("car_2", "car_3"))})
-        policy = TorchRLMAPPOAgent(1, task.state_space().shape[0], *BOUNDS, IDS, params(n_steps=2))
-        budget, physics, samples, updates = 4, 4, 4, 2
-    capture, wandb, console = Capture(True), [], []
-    training = OnPolicyTrainer(task, policy, hooks=[
-        capture, CSVHook(CSVLogger(tmp_path)),
-        WandbHook(SimpleNamespace(log_metrics=wandb.append)),
-        ConsoleHook(SimpleNamespace(print_info=console.append)),
-        CheckpointHook(policy, tmp_path),
-    ])
-    training.train(total_steps=budget)
-    assert training.collected_steps == budget and training._physics_steps == physics
-    assert training._agent_steps == len(capture.steps) == samples
-    assert len(capture.updates) == updates
-    assert wandb[-1] == training.counter_metrics()
-    assert console[-1].startswith(f"Training stopped: environment_steps={budget}")
-    summary = json.loads((tmp_path / "run_summary.json").read_text())
-    assert summary["environment_steps"] == budget and summary["physics_steps"] == physics
-    assert summary["agent_steps"] == samples and summary["updates"] == updates
-    final = torch.load(tmp_path / "final.pt", weights_only=True)
-    assert final["metadata"]["progress"] == training.checkpoint_progress()
-    with (tmp_path / "update_metrics.csv").open() as stream:
-        assert len(list(csv.DictReader(stream))) == updates
-
-
-@pytest.fixture
-def shooting_controller(monkeypatch):
-    """Exercise MPC control flow with a cheap shooting function and counted solver."""
-    import numpy as np
-    from agents.mpc import racing
-
-    traffic = np.zeros((1, 5))
-    clearance = [1.0]
-    shoots, solves = [], []
-
-    def shoot(controls, *args, record_trajectory=True):
-        shoots.append(record_trajectory)
-        return float(np.sum(controls**2)), clearance[0], np.zeros((2, 8))
-
-    shoot.signatures = []
-
-    def minimize(objective, flat, **kwargs):
-        solves.append(kwargs)
-        for _ in range(3):
-            objective(flat)
-        return SimpleNamespace(x=flat.copy(), nfev=3, nit=2, success=False, status=1)
-
-    monkeypatch.setattr(racing, "_shoot", shoot)
-    monkeypatch.setattr(racing, "minimize", minimize)
-
-    def make(aid="car_2"):
-        controller = racing.RacingMPCAgent(dict(agent_id=aid))
-        controller.env = SimpleNamespace(
-            params={"mu": 1.0},
-            get_agent_state=lambda _: SimpleNamespace(velocity=[1., 0.], angular_velocity=0.),
-            get_global_state=lambda: SimpleNamespace(metadata={}))
-        controller.p = np.ones(13)
-        controller.dt, controller.radius = .05, .1
-        controller.steer_min, controller.steer_max = -.4, .4
-        controller.path = np.column_stack((np.arange(150)*.1, np.zeros(150)))
-        controller.field = np.ones((2, 2))
-        controller.origin, controller.resolution = np.zeros(3), .1
-        controller.footprint = np.zeros((1, 2))
-        controller._map = lambda: None
-        controller._traffic = lambda *args: traffic
-        return controller
-
-    obs = dict(pose=np.zeros(3), velocity=np.array([1., 0.]), steering_angle=0.,
-               wheel_speed=10., wheel_speed_reference=10., steering_reference=0.)
-    return SimpleNamespace(make=make, obs=obs, shoots=shoots, solves=solves, clearance=clearance)
-
-
-@pytest.mark.parametrize("fallback", [False, True])
-def test_mpc_profile_counts_solver_calls_and_preserves_actions(shooting_controller, monkeypatch, fallback):
-    import numpy as np
-    from agents.mpc import racing
-
-    fixture = shooting_controller
-    fixture.clearance[0] = -1. if fallback else 1.
-    plain, measured = fixture.make(), fixture.make()
-    records = []
-    measured.profile_mpc = records.append
-    clock = racing.perf_counter
-    # Disabled instrumentation must not read the clock, including inside objective.
-    monkeypatch.setattr(racing, "perf_counter", lambda: pytest.fail("disabled MPC read the clock"))
-    expected = plain.act(fixture.obs)
-    monkeypatch.setattr(racing, "perf_counter", clock)
-    fixture.shoots.clear()
-    fixture.solves.clear()
-    actual = measured.act(fixture.obs)
-    np.testing.assert_array_equal(actual, expected)
-    row = records[-1]
-    assert row["optimization_starts"] == len(fixture.solves) == 3
-    assert row["nfev"] == fixture.shoots.count(False)-1 == 9
-    assert row["nit"] == 6 and row["solver_failures"] == 3
-    assert row["solver_statuses"] == {"1": 3}
-    assert row["outside_trajectory_evaluations"] == fixture.shoots.count(True)+1 == 10
-    assert row["alternative_starts"] == 2 and row["alternative_start_decisions"] == 1
-    assert row["braking_fallback"] == fallback
-    assert row["braking_selected"] == 1
-    assert not row["warm_available"] and not row["warm_used"] and row["new_plan"]
-    assert row["cold_start"] == 1
-    assert row["solver_seconds"] >= row["objective_seconds"] > 0
-    assert sum(row["stages"].values()) == pytest.approx(row["seconds"], abs=1e-12)
-    assert all(math.isfinite(value) and value >= 0 for value in row["stages"].values())
-    measured.act(fixture.obs)
-    assert records[-1]["warm_used"] == (not fallback)
-    assert not records[-1]["cold_start"]
-    assert records[-1]["optimization_starts"] == (3 if fallback else 1)
-    measured.reset()
-    assert measured.profile_mpc is not None
-    measured.act(fixture.obs)
-    assert len(records) == 3 and records[-1]["cold_start"]
-    assert not records[-1]["warm_used"]
-
-
-def test_mpc_profile_adapter_aggregation_tracks_live_retirement(shooting_controller):
-    from contextlib import ExitStack
-    from env.collision_state import RaceLifecycle
-    from wrappers.actions.composer import WheelReferenceAdapter
-
-    fixture = shooting_controller
-    training, _ = trainer(Capture(False))
-    training.trainable_ids = ["car_0", "car_1"]
-    training.measure_mpc = training.measure_stages = True
-    controllers = {aid: fixture.make(aid) for aid in ("car_2", "car_3")}
-    training.task.fixed_controllers = {aid: WheelReferenceAdapter(controller, dict(
-        wheel_radius=.1, steering_min=-.4, steering_max=.4, wheel_speed_min=0., wheel_speed_max=100.))
-        for aid, controller in controllers.items()}
-    lifecycle = RaceLifecycle(("car_0", "car_1", "car_2", "car_3"), target_laps=1)
-    with ExitStack() as resources:
-        training._instrument_mpc(resources)
-        training._timing_phase = "warmup"
-        for removed in (None, "car_0", "car_1", "car_2"):
-            if removed:
-                if removed == "car_1":
-                    lifecycle.record_lap_crossing(removed, step=0)
-                else:
-                    lifecycle.record_collision(removed, step=0)
-            training.task.env.agents = list(lifecycle.active_agents)
-            for aid, adapter in training.task.fixed_controllers.items():
-                if aid in training.task.env.agents:
-                    training.measure_stage("fixed_controller", adapter.act, fixture.obs)
-            training.mpc_environment_decisions["warmup"] = training.mpc_environment_decisions.get("warmup", 0)+1
-        summary = training.mpc_summary()
-        assert summary["overall"]["calls"] == training.stage_calls["warmup"]["fixed_controller"] == 7
-        assert summary["agent"]["car_2"]["calls"] == 3
-        assert summary["agent"]["car_3"]["calls"] == 4
-        assert {key: row["calls"] for key, row in summary["active_vehicles"].items()} == {
-            "4": 2, "3": 2, "2": 2, "1": 1}
-        assert summary["active_learners"]["0"]["calls"] == 3
-        assert summary["active_mpc"]["1"]["calls"] == 1
-        assert summary["traffic"]["1"]["calls"] == 7
-        assert summary["overall"]["environment_decisions"] == 4
-        assert summary["overall"]["mean_nfev_per_optimization"] == 3
-        assert summary["overall"]["solver_failure_rate"] == 1
-        assert summary["phase"]["initialization"]["calls"] == 0
-        assert summary["overall"]["seconds"] <= training.stage_seconds["warmup"]["fixed_controller"]
-        json.dumps(summary, allow_nan=False)
-    assert all(controller.profile_mpc is None for controller in controllers.values())
-    assert len(fixture.solves) == summary["overall"]["optimization_starts"]
-
-
-@pytest.mark.parametrize("warmup_updates", [0, 1])
-def test_mpc_profile_phase_boundary_and_run_reset_without_stage_timing(tmp_path, warmup_updates):
-    training, _ = trainer(Capture(False))
-    training.measure_mpc = True
-    training.profiling_warmup_updates = warmup_updates
-    training.hooks.append(CSVHook(CSVLogger(tmp_path)))
-    training.train(total_steps=9)
-    assert training.mpc_environment_decisions == ({"warmup": 4, "steady": 5} if warmup_updates else {"steady": 9})
-    assert training.mpc_summary()["overall"]["calls"] == 0  # No racing MPC in this fixture.
-    assert json.loads((tmp_path / "run_summary.json").read_text())["mpc_profile"]["overall"]["environment_decisions"] == 9
-    training.hooks.clear()
-    training.train(total_steps=12)
-    assert sum(training.mpc_environment_decisions.values()) == 3
-    assert training.mpc_totals == {}
-
-
-def test_mpc_map_change_invalidates_warm_plan_without_resetting_run_measurement(shooting_controller):
-    fixture = shooting_controller
-    controller = fixture.make()
-    records = []
-    controller.profile_mpc = records.append
-    controller.act(fixture.obs)
-    assert controller._warm is not None
-    controller._map = lambda: setattr(controller, "_warm", None)
-    controller.act(fixture.obs)
-    assert records[-1]["warm_available"] == 1
-    assert records[-1]["warm_used"] == 0 and records[-1]["new_plan"] == 1
-    assert len(records) == 2
-
-
-@pytest.mark.parametrize("algorithm", ["ppo", "mappo"])
-def test_mpc_instrumentation_preserves_policy_optimizer_results(shooting_controller, algorithm):
-    from test_native_torchrl_env import team_task
-    from test_torchrl_mappo import params, BOUNDS
-    from agents.torchrl_mappo import TorchRLMAPPOAgent
-    from training.on_policy import OnPolicyTrainer
-    from wrappers.actions.composer import WheelReferenceAdapter
-
-    fixture = shooting_controller
-
-    def make():
-        if algorithm == "ppo":
-            training, _ = trainer(Capture(False))
-        else:
-            task = team_task({3: (("car_0", "car_1", "car_2", "car_3"), True,
-                                      ("car_0", "car_1", "car_2", "car_3"), ())})
-            policy = TorchRLMAPPOAgent(1, task.state_space().shape[0], *BOUNDS, IDS, params(n_steps=4))
-            training = OnPolicyTrainer(task, policy, hooks=[Capture(False)])
-        for aid in training.task.fixed_controllers:
-            controller = fixture.make(aid)
-            act = controller.act
-            controller.act = lambda obs, act=act: act(fixture.obs)
-            training.task.fixed_controllers[aid] = WheelReferenceAdapter(controller, dict(
-                wheel_radius=.1, steering_min=-.4, steering_max=.4, wheel_speed_min=0., wheel_speed_max=100.))
-        return training
-
-    plain, measured = make(), make()
-    measured.measure_mpc = True
-    for module in ("actor", "critic"):
-        getattr(measured.agent, module).load_state_dict(getattr(plain.agent, module).state_dict())
-    rng = torch.random.get_rng_state()
-    plain.train(total_steps=9)
-    torch.random.set_rng_state(rng)
-    measured.train(total_steps=9)
-    assert plain.checkpoint_progress() == measured.checkpoint_progress()
-    for module in ("actor", "critic"):
-        for key, value in getattr(plain.agent, module).state_dict().items():
-            torch.testing.assert_close(value, getattr(measured.agent, module).state_dict()[key], rtol=0, atol=0)
-    summary = measured.mpc_summary()
-    assert summary["overall"]["calls"] == 9*(1 if algorithm == "ppo" else 2)
-    assert sum(summary["phase"][phase]["calls"] for phase in summary["phase"]) == summary["overall"]["calls"]
-    assert all(adapter.controller.profile_mpc is None for adapter in measured.task.fixed_controllers.values())

@@ -22,27 +22,15 @@ PROVENANCE_VERSION = "1.1"
 
 
 def learner_parameter_counts(policy):
-    """Extend native accounting for reporting across independent actor banks."""
-    from agents.common.lora import parameter_accounting
-    counts = parameter_accounting(policy)
-    actors = getattr(policy.actor, "actors", None)
-    if actors is not None:
-        neighbors = [getattr(actor.encoder, "neighbors", None) for actor in actors.values()]
-        counts["neighbor_encoder_trainable"] = sum(
-            p.numel() for branch in neighbors if branch is not None
-            for p in branch.parameters() if p.requires_grad)
-        counts["exploration_trainable"] = sum(
-            p.numel() for actor in actors.values() for name, p in actor.named_parameters()
-            if p.requires_grad and name == "log_std")
-    counts["learner_trainable"] = counts["actor_trainable"] + counts["critic_trainable"]
-    critic = policy.critic
-    counts["learner_total"] = counts["actor_total"] + (sum(p.numel() for p in critic.parameters()) if critic is not None else 0)
+    """Count actor and critic parameters for run provenance."""
+    counts = {}
+    for name in ("actor", "critic"):
+        parameters = list(getattr(policy, name).parameters())
+        counts[f"{name}_total"] = sum(p.numel() for p in parameters)
+        counts[f"{name}_trainable"] = sum(p.numel() for p in parameters if p.requires_grad)
+    for key in ("total", "trainable"):
+        counts[f"learner_{key}"] = counts[f"actor_{key}"] + counts[f"critic_{key}"]
     counts["learner_frozen"] = counts["learner_total"] - counts["learner_trainable"]
-    bank = getattr(policy, "frozen_bank_accounting", None)
-    if bank:
-        counts["frozen_skill_bank_total"] = bank["parameters"]
-        counts["frozen_skill_bank_tensor_bytes"] = bank["tensor_bytes"]
-        counts["total_with_frozen_skill_bank"] = counts["actor_total"] + counts["critic_trainable"] + bank["parameters"]
     return counts
 
 
@@ -176,14 +164,6 @@ def build_run_provenance(
     environment = scenario.get("environment", {}) or {}
     experiment = scenario.get("experiment", {}) or {}
     likelihood, entropy = "stored_pre_tanh_v1", "squashed_gaussian_quadrature32_v1"
-    hierarchy = scenario.get("hierarchical", {})
-    from hierarchical import high_level_reward_contract
-
-    high_level_reward = high_level_reward_contract(hierarchy)
-    if hierarchy.get("enabled", False):
-        from hierarchical.composition import hierarchical_action_spec
-        distribution = hierarchical_action_spec(hierarchy)
-        likelihood, entropy = distribution.likelihood, distribution.entropy
     repo_root = Path(__file__).resolve().parents[2]
     from physics.collision_models import GEOMETRY_COLLISION_VERSION, SWEPT_COLLISION_VERSION
     from physics.laser_models import MAP_LIDAR_VERSION
@@ -208,7 +188,6 @@ def build_run_provenance(
         pass
     return {
         "version": PROVENANCE_VERSION,
-        **({"high_level_reward": high_level_reward} if high_level_reward else {}),
         "physics_contract": physics_contract(environment),
         "observation_contracts": observation_contracts or {
             aid: scenario.get("agents", {}).get(aid, {}).get("observation", {}) for aid in trainable_agents},

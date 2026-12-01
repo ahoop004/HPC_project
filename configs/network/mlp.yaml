@@ -10,7 +10,7 @@ encoder: identity
 actor:
   architecture: mlp
   distribution: tanh_normal
-  parameter_sharing: ${adaptation.actor_sharing}
+  parameter_sharing: independent
 critic:
   architecture: mlp
   input_type: ${algorithm.critic_input}
