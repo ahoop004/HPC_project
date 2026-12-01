@@ -1,0 +1,10 @@
+# @package _global_
+defaults:
+- ppo_hierarchical_continual
+- /composition_schedule: k20
+- _self_
+experiment:
+  name: ppo_hierarchical_continual_k20
+hierarchical:
+  preview:
+    enabled: true

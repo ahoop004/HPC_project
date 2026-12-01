@@ -1,0 +1,48 @@
+# @package _global_
+defaults:
+- algorithm: ppo
+- network: mlp
+- checkpoint: default
+- adaptation: scratch
+- vehicle: combined_slip
+- simulation: default
+- scenario: solo_lap_completion
+- maps: solo_pretrain
+- evaluation: solo_pretrain
+- execution: ppo_pretrain
+- controllers: hybrid_pp_ftg
+- _self_
+paths:
+  project_root: ???
+  config_root: ${paths.project_root}/configs
+  source_root: ${paths.project_root}/src
+  scenario_root: ${paths.project_root}/scenarios
+  output_root: ${paths.project_root}/outputs
+  pretrained_checkpoint: ${paths.output_root}/pretrain/best.pt
+experiment:
+  name: race
+  parallel_envs: 1
+  distributed: false  # torchrun: one learner/collector per local GPU; counts stay global.
+  async_evaluation: false
+  async_evaluation_device: cpu
+  envs_per_worker: 1
+  # Ordinary runs default off; preserve explicit execution-profile settings.
+  measure_stages: ${oc.select:execution.experiment.measure_stages,false}
+  measure_services: ${oc.select:execution.experiment.measure_services,false}
+  measure_collector_startup: false
+  measure_mpc: false  # Opt in with experiment.measure_mpc=true.
+  measure_hybrid: false  # Opt in with experiment.measure_hybrid=true.
+  seed: ${execution.experiment.seed}
+  total_steps: ${execution.experiment.total_steps}
+  torch_threads: ${execution.experiment.torch_threads}
+training_defaults: {}
+environment:
+  map_dir: ${maps.root}
+  map_bundles: ${maps.available}
+  map_bundles_train: ${maps.train}
+  map_bundles_eval: ${maps.selection}
+  map_cycle: ${maps.cycle}
+  map_pick: ${maps.pick}
+hydra:
+  job:
+    chdir: false

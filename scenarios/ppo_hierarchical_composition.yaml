@@ -1,0 +1,14 @@
+# @package _global_
+defaults:
+- ppo_hierarchical_continual
+- /composition_distribution: dirichlet
+- /composition_schedule: k5
+- _self_
+network:
+  actor:
+    distribution: composition
+hierarchical:
+  preview:
+    enabled: true
+    samples: 20
+    spacing_m: 0.6

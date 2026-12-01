@@ -1,0 +1,12 @@
+# @package _global_
+defaults:
+- ppo_lap_completion_pretrain
+- _self_
+experiment:
+  name: ppo_circle_pretrain_20k
+  total_steps: null
+  episodes: 20000
+wandb:
+  notes: Fresh circle-track PPO under current physics; 20,000 completed training episodes,
+    seed 42, standard historical PPO optimization, 108-beam observations, one-lap episodes,
+    and the unchanged historical PPO collection setup (64 workers x 8 environments).

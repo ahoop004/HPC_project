@@ -1,0 +1,25 @@
+skills:
+- id: 0
+  name: base
+  checkpoint: pretrained_models/circle_ppo_seed42_20k/best.pt
+  sha256: 8665b07cd09fd5d306fbf0a74d18067a49aafd6c09e5b48a17e68c995a0118cc
+- id: 1
+  name: straight
+  checkpoint: pretrained_models/straight_best.pt
+  sha256: 942c8e5f6945b69a7edfd1d40cfce8731bc956dc394fee78b94c57d82c627f9b
+- id: 2
+  name: sweeper
+  checkpoint: pretrained_models/sweeper_best.pt
+  sha256: 08d514480e659a27e111cc86893575794177527bfe6bf1ff755aee44b4f3d083
+- id: 3
+  name: hairpin
+  checkpoint: pretrained_models/hairpin_best.pt
+  sha256: 9eccf58e0a4342cb34cf3f6bff1d1fb8cffb751663e37411d1f843ff337b91df
+- id: 4
+  name: chicane
+  checkpoint: pretrained_models/chicane_best.pt
+  sha256: bde519f15b4f79bba7be9f65e8596a8c21b8898ad81aaa02972752fdba2ed443
+- id: 5
+  name: s_curve
+  checkpoint: pretrained_models/s_curve_best.pt
+  sha256: 56cf7f7c679d33ee315fcc788d2b94148cc2997765ec6ee5ca78a61622319fe5

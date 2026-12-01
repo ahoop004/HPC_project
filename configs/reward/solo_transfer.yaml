@@ -1,0 +1,6 @@
+defaults:
+- solo_completion
+- _self_
+task:
+  name: lap_completion_transfer_normalized_progress
+  description: Transfer with the same signed lap progress and completion costs as pretraining.

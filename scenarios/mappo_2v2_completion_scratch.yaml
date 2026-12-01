@@ -1,0 +1,29 @@
+# @package _global_
+defaults:
+- /config
+- /wandb
+- /training: historical_ppo
+- override /algorithm: mappo
+- override /scenario: cooperative_2v2_completion
+- override /adaptation: scratch
+- override /maps: team_completion
+- override /evaluation: team_completion
+- override /execution: mappo
+- _self_
+experiment:
+  name: mappo_2v2_completion_scratch
+wandb:
+  enabled: true
+  project: marl-f110-complete
+  group: mappo-2v2-completion
+  job_type: mappo-team
+  tags:
+  - mappo
+  - torchrl
+  - 2v2
+  - lap-completion
+  - scratch
+  - vehicle-ids
+  - hybrid-pp-ftg-opponents
+  notes: 'Matched completion comparison: two independent scratch actors, shared team critic, fixed hybrid
+    PP/FTG opponents. One clean lap per learner; no respawns. Evaluation ranks both-finish rate first.'

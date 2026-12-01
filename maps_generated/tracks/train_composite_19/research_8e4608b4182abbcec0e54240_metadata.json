@@ -1,0 +1,5436 @@
+{
+  "schema_version": "2.0.0",
+  "dataset_id": "phase5_v2",
+  "track_id": "research_8e4608b4182abbcec0e54240",
+  "generation_mode": "composite",
+  "geometry_family": "research_composite",
+  "random_seed": 82696419614669022,
+  "generator_version": "map_editor.research_tracks.v1",
+  "geometry": {
+    "coordinate_frame": "map",
+    "closed": true,
+    "arc_length_origin": "centerline_first_vertex",
+    "positive_curvature": "left"
+  },
+  "requested": {
+    "length_m": 426.3887407028264,
+    "minimum_radius_m": 0.5,
+    "minimum_wall_separation_m": 0.7,
+    "centerline_spacing_m": 0.12,
+    "resolution_m_per_pixel": 0.06,
+    "research_specification": {
+      "schema_version": 1,
+      "generator": "map_editor.research_tracks.v1",
+      "inventory": [
+        {
+          "name": "cluster_1_turn_1",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.65,
+            "turn_angle_deg": 110.0,
+            "direction": "left",
+            "transition_m": 0.75
+          },
+          "straight_after_m": 6.0
+        },
+        {
+          "name": "cluster_1_turn_2",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 3.0,
+            "turn_angle_deg": 45,
+            "direction": "right",
+            "transition_m": 0.75
+          },
+          "straight_after_m": 3.0
+        },
+        {
+          "name": "cluster_1_turn_3",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 1.6,
+            "turn_angle_deg": 80,
+            "direction": "left",
+            "transition_m": 0.75,
+            "end_radius_m": 2.2399999999999998
+          },
+          "straight_after_m": 4.0
+        },
+        {
+          "name": "cluster_1_turn_4",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 1.9500000000000002,
+            "turn_angle_deg": 40.0,
+            "direction": "right",
+            "transition_m": 0.75
+          },
+          "straight_after_m": 38.0
+        },
+        {
+          "name": "cluster_3_turn_1",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 1.6,
+            "turn_angle_deg": 70,
+            "direction": "left",
+            "transition_m": 0.75,
+            "end_radius_m": 2.2399999999999998
+          },
+          "straight_after_m": 4.0
+        },
+        {
+          "name": "cluster_3_turn_2",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.6325000000000003,
+            "turn_angle_deg": 40,
+            "direction": "right",
+            "transition_m": 0.75,
+            "end_radius_m": 1.9500000000000002
+          },
+          "straight_after_m": 5.0
+        },
+        {
+          "name": "cluster_3_turn_3",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.3,
+            "turn_angle_deg": 100,
+            "direction": "left",
+            "transition_m": 0.75
+          },
+          "straight_after_m": 6.0
+        },
+        {
+          "name": "cluster_3_turn_4",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.65,
+            "turn_angle_deg": 50,
+            "direction": "right",
+            "transition_m": 0.75
+          },
+          "straight_after_m": 38.0
+        },
+        {
+          "name": "cluster_2_turn_1",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 3.0,
+            "turn_angle_deg": 70,
+            "direction": "left",
+            "transition_m": 0.75
+          },
+          "straight_after_m": 3.0
+        },
+        {
+          "name": "cluster_2_turn_2",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 1.6,
+            "turn_angle_deg": 55,
+            "direction": "right",
+            "transition_m": 0.75,
+            "end_radius_m": 2.2399999999999998
+          },
+          "straight_after_m": 4.0
+        },
+        {
+          "name": "cluster_2_turn_3",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.6325000000000003,
+            "turn_angle_deg": 65,
+            "direction": "left",
+            "transition_m": 0.75,
+            "end_radius_m": 1.9500000000000002
+          },
+          "straight_after_m": 5.0
+        },
+        {
+          "name": "cluster_2_turn_4",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.3,
+            "turn_angle_deg": 40.0,
+            "direction": "right",
+            "transition_m": 0.75
+          },
+          "straight_after_m": 41.0
+        },
+        {
+          "name": "cluster_4_turn_1",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.6325000000000003,
+            "turn_angle_deg": 80,
+            "direction": "left",
+            "transition_m": 0.75,
+            "end_radius_m": 1.9500000000000002
+          },
+          "straight_after_m": 5.0
+        },
+        {
+          "name": "cluster_4_turn_2",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.3,
+            "turn_angle_deg": 40.0,
+            "direction": "right",
+            "transition_m": 0.75
+          },
+          "straight_after_m": 6.0
+        },
+        {
+          "name": "cluster_4_turn_3",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.65,
+            "turn_angle_deg": 55,
+            "direction": "left",
+            "transition_m": 0.75
+          },
+          "straight_after_m": 3.0
+        },
+        {
+          "name": "cluster_4_turn_4",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 3.0,
+            "turn_angle_deg": 40,
+            "direction": "right",
+            "transition_m": 0.75,
+            "end_radius_m": 4.199999999999999
+          },
+          "straight_after_m": 41.0
+        }
+      ],
+      "vehicle": {
+        "length_m": 0.5,
+        "width_m": 0.27,
+        "lf_m": 0.15875,
+        "lr_m": 0.17145,
+        "steering_min_rad": -0.523599,
+        "steering_max_rad": 0.523599,
+        "steering_rate_min_rad_s": -3.2,
+        "steering_rate_max_rad_s": 3.2,
+        "source": "combined_slip.yaml",
+        "source_sha256": "fb8bab7a7c49cb913c6adafbec84d4560e02d927087ff61956be0145f6288016",
+        "calibration_status": "uncalibrated"
+      },
+      "topologies": [
+        {
+          "name": "phase5_2e_technical_long_3_families_2_profile_5",
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "turns": [
+            {
+              "after_index": 3,
+              "angle_bounds_deg": [
+                12.0,
+                55.0
+              ],
+              "radius_m": 5.0,
+              "transition_m": 0.7
+            },
+            {
+              "after_index": 11,
+              "angle_bounds_deg": [
+                12.0,
+                55.0
+              ],
+              "radius_m": 5.0,
+              "transition_m": 0.7
+            },
+            {
+              "after_index": 7,
+              "angle_bounds_deg": [
+                12.0,
+                55.0
+              ],
+              "radius_m": 5.0,
+              "transition_m": 0.7
+            },
+            {
+              "after_index": 15,
+              "angle_bounds_deg": [
+                12.0,
+                55.0
+              ],
+              "radius_m": 5.0,
+              "transition_m": 0.7
+            }
+          ]
+        }
+      ],
+      "target_lap_length_m": 426.3887407028264,
+      "lap_length_range_m": [
+        260.0,
+        450.0
+      ],
+      "split": "train",
+      "slot_id": "train_composite_19",
+      "parent_lineage": "research_design.v2:lineage_d0f32a013559e76ef155bd71",
+      "topology_family": "phase5_2e_technical_long_3_families_2_profile_5",
+      "generation_mode": "composite",
+      "target_family": null,
+      "minimum_target_exposure": 0.7,
+      "expected_primary_families": 2,
+      "minimum_family_exposure": 0.025,
+      "maximum_family_exposure": 0.78,
+      "connector_length_bounds_m": [
+        0.4,
+        106.5971851757066
+      ],
+      "width": {
+        "left": [
+          [
+            0.0,
+            0.75
+          ],
+          [
+            1.0,
+            0.75
+          ]
+        ],
+        "right": [
+          [
+            0.0,
+            0.75
+          ],
+          [
+            1.0,
+            0.75
+          ]
+        ],
+        "maximum_gradient": 0.12
+      },
+      "candidate_budget": 1,
+      "optimization_iterations": 80,
+      "spacing_m": 0.12,
+      "resolution_m_per_pixel": 0.06,
+      "padding_m": 1.0,
+      "seam_offset_m": 1.7,
+      "maximum_supporting_fraction": 0.4,
+      "minimum_primary_coverage": 0.6,
+      "minimum_useful_corner_m": 0.6,
+      "maximum_offset_curvature": 0.95,
+      "objectives": {},
+      "limits": {
+        "minimum_radius_m": 0.5,
+        "minimum_usable_width_m": 0.7,
+        "maximum_curvature_rate_inv_m2": 2.0,
+        "footprint_margin_m": 0.02,
+        "minimum_nonlocal_boundary_gap_m": 0.1
+      },
+      "seed": 82696419614669022,
+      "attempt": 1,
+      "dataset_id": "phase5_v2",
+      "template_version": "scaled_maneuver_inventory.v1",
+      "layout_version": "bounded_supporting_turns.v1",
+      "assembly_method": "bounded_supporting_turns.v1",
+      "support_gap_m": 0.3,
+      "minimum_target_active_fraction": 0.5,
+      "design_version": "research_design.v2"
+    },
+    "width_profile": {
+      "left": [
+        [
+          0.0,
+          0.75
+        ],
+        [
+          1.0,
+          0.75
+        ]
+      ],
+      "right": [
+        [
+          0.0,
+          0.75
+        ],
+        [
+          1.0,
+          0.75
+        ]
+      ],
+      "maximum_gradient": 0.12
+    },
+    "width_interpretation": "periodic independent left/right normal offsets"
+  },
+  "measured": {
+    "length_m": 426.38503739001175,
+    "minimum_radius_m": 1.6059799705874258,
+    "minimum_width_m": 1.49999867972687,
+    "maximum_width_m": 1.500001321194481,
+    "mean_width_m": 1.4999998476886038,
+    "sample_count": 3640
+  },
+  "difficulty": {
+    "label": "unrated"
+  },
+  "split": "train",
+  "provenance": {
+    "identity": {
+      "generator": "map_editor.research_tracks.v1",
+      "layout_version": "bounded_supporting_turns.v1",
+      "configuration_sha256": "8e4608b4182abbcec0e542409641f1c7ba3a8783d0350ca16a71b11606682154",
+      "centerline_fingerprint": "a027e3bb73e551fffa41bd17a77a207a01c37014390488cd2c2e90670d6eea48",
+      "coordinate_fingerprint": "9e9d8629496b415d91c381087e317bbc61e889c6048e3fe097a1fc005e614c42",
+      "width_sha256": "b80da85c45a1eb850b4181a11c84574ef4cac5181002a265e4f07d79d137f155",
+      "corridor_fingerprint": "9240bc0c7041862c7e9f622cbedfed2c797842bed742c7c087cdc0cb231a163e",
+      "inventory_lineage": "1e5a3e6880af0b5cdf2167a52418d115adf5aa03d445c922b2f736711bcbfdb3",
+      "parent_layout_lineage": "research_design.v2:lineage_d0f32a013559e76ef155bd71",
+      "near_duplicate_group": "research_design.v2:lineage_d0f32a013559e76ef155bd71",
+      "slot_id": "train_composite_19",
+      "split": "train",
+      "template_topology": "phase5_2e_technical_long_3_families_2_profile_5",
+      "candidate_seed": 82696419614669022,
+      "vehicle": {
+        "length_m": 0.5,
+        "width_m": 0.27,
+        "lf_m": 0.15875,
+        "lr_m": 0.17145,
+        "steering_min_rad": -0.523599,
+        "steering_max_rad": 0.523599,
+        "steering_rate_min_rad_s": -3.2,
+        "steering_rate_max_rad_s": 3.2,
+        "source": "combined_slip.yaml",
+        "source_sha256": "fb8bab7a7c49cb913c6adafbec84d4560e02d927087ff61956be0145f6288016",
+        "calibration_status": "uncalibrated"
+      }
+    },
+    "validation": {
+      "exported_global_boundary_separation_m": 1.498987575569045,
+      "minimum_usable_corridor_width_m": 1.458987575569045,
+      "nonlocal_boundary_gap": {
+        "lower_bound_m": 0.1,
+        "local_arc_exclusion_m": 4.5,
+        "status": "passed"
+      },
+      "footprint": "passed_at_sampled_poses",
+      "footprint_poses_checked": 3640,
+      "limits": {
+        "minimum_radius_m": 0.5,
+        "minimum_usable_width_m": 0.7,
+        "maximum_curvature_rate_inv_m2": 2.0,
+        "footprint_margin_m": 0.02,
+        "minimum_nonlocal_boundary_gap_m": 0.1
+      },
+      "vehicle": {
+        "length_m": 0.5,
+        "width_m": 0.27,
+        "lf_m": 0.15875,
+        "lr_m": 0.17145,
+        "steering_min_rad": -0.523599,
+        "steering_max_rad": 0.523599,
+        "steering_rate_min_rad_s": -3.2,
+        "steering_rate_max_rad_s": 3.2,
+        "source": "combined_slip.yaml",
+        "source_sha256": "fb8bab7a7c49cb913c6adafbec84d4560e02d927087ff61956be0145f6288016",
+        "calibration_status": "uncalibrated"
+      },
+      "raster_footprint": {
+        "status": "passed_at_sampled_poses",
+        "poses_checked": 3640,
+        "margin_m": 0.02
+      },
+      "minimum_raster_width_m": 1.3705938344757445,
+      "minimum_raster_side_clearance_m": 0.6768214806619465,
+      "raster_width_poses_checked": 3640,
+      "raster_width_measurement": "exact normal ray traversal of occupied cell rectangles at every retained pose",
+      "maximum_curvature_rate_inv_m2": 1.25,
+      "minimum_source_radius_m": 1.6,
+      "geometric_steering_range_rad": [
+        -0.2046638398355549,
+        0.2046638398355549
+      ],
+      "geometric_steering_within_bounds": true,
+      "csv_coordinate_precision_m": 1e-06,
+      "source_curve_length_m": 426.3887407028264,
+      "polygon_winding_rad": 6.283185307179586,
+      "continuity_residuals": [
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 5.551115123125783e-17
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 1.1102230246251565e-16
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 5.551115123125783e-17
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 1.1102230246251565e-16
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 0.0,
+          "heading_rad": 0.0,
+          "curvature_inv_m": 0.0
+        },
+        {
+          "position_m": 1.0226950233662141e-09,
+          "heading_rad": 5.084141158371281e-15,
+          "curvature_inv_m": 0.0
+        }
+      ],
+      "lap_seam": {
+        "requested_offset_m": 1.7,
+        "actual_csv_offset_m": 1.6877734252590744
+      },
+      "centerline_objective_evaluation": {
+        "requested_targets": {
+          "raw_lap_length_m": [
+            260.0,
+            450.0
+          ],
+          "primary_coverage": [
+            0.6,
+            1.0
+          ],
+          "supporting_fraction": [
+            0.0,
+            0.4
+          ]
+        },
+        "measured_outcomes": {
+          "raw_lap_length_m": 426.3850373900073,
+          "primary_coverage": 0.6212814671754299,
+          "supporting_fraction": 0.37871853282457013
+        },
+        "failures": []
+      },
+      "physical_drivability": "unassessed",
+      "width_objective_evaluation": {
+        "requested_targets": {},
+        "measured_outcomes": {},
+        "failures": []
+      }
+    },
+    "research_statistics": {
+      "analysis_version": "periodic_geometry_scales.v1",
+      "sigma_m": 0.4,
+      "resampling_spacing_m": 0.09999649094512367,
+      "raw_lap_length_m": 426.3850373900073,
+      "smoothed_lap_length_m": 425.86033062466606,
+      "thresholds": {
+        "near_straight_curvature_inv_m": 0.025,
+        "minimum_corner_length_m": 0.6,
+        "minimum_corner_angle_deg": 15.0,
+        "sustained_window_m": 0.9999649094512366
+      },
+      "curvature_abs_percentiles_inv_m": {
+        "50": 4.6162029320737545e-07,
+        "75": 0.00012333614611346696,
+        "90": 0.19619561486277245,
+        "95": 0.36293898636068084,
+        "99": 0.47634539561309985,
+        "100": 0.585050095140287
+      },
+      "maximum_curvature_inv_m": 0.585050095140287,
+      "p95_curvature_inv_m": 0.36293898636068084,
+      "minimum_sustained_radius_m": 1.7703520619015105,
+      "maximum_curvature_rate_inv_m2": 0.5754055644472037,
+      "p95_curvature_rate_inv_m2": 0.28137523905587863,
+      "near_straight_fraction": 0.8293477313699692,
+      "straight_lengths_m": {
+        "count": 20,
+        "minimum": 2.999836962752866,
+        "median": 14.749407145642603,
+        "p90": 37.89861139710399,
+        "maximum": 40.69852115517661,
+        "values": [
+          19.899253546157205,
+          17.79932220290703,
+          14.49941466128759,
+          37.49862899767386,
+          16.299351361136168,
+          10.899553549400562,
+          14.999399629997615,
+          13.29945997295606,
+          37.5986231095178,
+          4.899776150189074,
+          5.199732909952954,
+          5.89972608823158,
+          9.599583105929634,
+          40.598505985379674,
+          2.999836962752866,
+          19.799235805385948,
+          13.299469517610925,
+          15.399388646119963,
+          40.69852115517661,
+          11.999515726268681
+        ]
+      },
+      "longest_straight_m": 40.69852115517661,
+      "corner_count": 18,
+      "corner_density_per_100m": 4.226737901038353,
+      "curvature_reversals": 16,
+      "curvature_reversals_per_100m": 3.757100356478536,
+      "absolute_heading_change_rad_per_100m": 4.344287020932426,
+      "corner_angles_deg": {
+        "count": 18,
+        "minimum": 22.51799090491592,
+        "median": 51.88943655255771,
+        "p90": 85.52087297564307,
+        "maximum": 109.45067522924282,
+        "values": [
+          44.55604851751255,
+          79.53801760086117,
+          39.46217569413343,
+          69.42798870563634,
+          39.39802012729416,
+          99.48086885013416,
+          49.413312592966946,
+          22.51799090491592,
+          69.40978331275036,
+          54.40988743880855,
+          64.43544144663795,
+          39.33772815880213,
+          29.615348797710343,
+          79.45548476234033,
+          39.496795101130886,
+          54.365560512148484,
+          39.39379680906783,
+          109.45067522924282
+        ]
+      },
+      "corner_mean_radii_m": {
+        "count": 18,
+        "minimum": 2.9157593856054063,
+        "median": 4.027556521968329,
+        "p90": 5.736086024544267,
+        "maximum": 7.619510139330783,
+        "values": [
+          4.734886890327094,
+          2.9157593856054063,
+          4.034815594926843,
+          3.016526942967702,
+          4.18917898825755,
+          3.0780931390585,
+          4.14830382199791,
+          7.619510139330783,
+          4.020297449009815,
+          3.3346371724468504,
+          3.4364442944363387,
+          4.196381527718587,
+          6.950354610969685,
+          3.2126261473627458,
+          4.324468259675715,
+          3.978382671182496,
+          5.2156852017905155,
+          3.321863629607776
+        ]
+      },
+      "corner_spacing_m": {
+        "count": 18,
+        "minimum": 6.599768402378118,
+        "median": 18.64934556126556,
+        "p90": 47.93831775909233,
+        "maximum": 58.797936675732714,
+        "values": [
+          21.49924555320159,
+          18.599347315793004,
+          58.797936675732714,
+          14.599487677988066,
+          17.899371879177124,
+          18.699343806738113,
+          41.19855426939097,
+          7.89972278466476,
+          10.099645585457495,
+          9.099680676006244,
+          13.499526277591684,
+          43.49847356112883,
+          6.599768402378118,
+          24.299147299665094,
+          16.299428024055146,
+          19.19932626146374,
+          58.2979542210071,
+          26.29907711856754
+        ]
+      },
+      "shortest_significant_corner_m": 2.7789586467547287,
+      "left_corner_count": 10,
+      "right_corner_count": 8,
+      "corners": [
+        {
+          "start_m": 24.399143790610175,
+          "length_m": 3.6820835985341276,
+          "signed_angle_deg": -44.55604851751255,
+          "mean_radius_m": 4.734886890327094,
+          "minimum_radius_m": 2.9938476850224753,
+          "direction": "right"
+        },
+        {
+          "start_m": 45.898389343811765,
+          "length_m": 4.047658017798783,
+          "signed_angle_deg": 79.53801760086117,
+          "mean_radius_m": 2.9157593856054063,
+          "minimum_radius_m": 1.7092553412203337,
+          "direction": "left"
+        },
+        {
+          "start_m": 64.49773665960477,
+          "length_m": 2.7789586467547287,
+          "signed_angle_deg": -39.46217569413343,
+          "mean_radius_m": 4.034815594926843,
+          "minimum_radius_m": 2.1665665438496005,
+          "direction": "right"
+        },
+        {
+          "start_m": 123.29567333533748,
+          "length_m": 3.655267461345734,
+          "signed_angle_deg": 69.42798870563634,
+          "mean_radius_m": 3.016526942967702,
+          "minimum_radius_m": 1.7466958860655553,
+          "direction": "left"
+        },
+        {
+          "start_m": 137.89516101332555,
+          "length_m": 2.880584913911923,
+          "signed_angle_deg": -39.39802012729416,
+          "mean_radius_m": 4.18917898825755,
+          "minimum_radius_m": 2.343317475959023,
+          "direction": "right"
+        },
+        {
+          "start_m": 155.79453289250267,
+          "length_m": 5.34439678589693,
+          "signed_angle_deg": 99.48086885013416,
+          "mean_radius_m": 3.0780931390585,
+          "minimum_radius_m": 2.2646355666502425,
+          "direction": "left"
+        },
+        {
+          "start_m": 174.4938766992408,
+          "length_m": 3.577600919805601,
+          "signed_angle_deg": -49.413312592966946,
+          "mean_radius_m": 4.14830382199791,
+          "minimum_radius_m": 2.64141122161082,
+          "direction": "right"
+        },
+        {
+          "start_m": 215.69243096863175,
+          "length_m": 2.994567164902422,
+          "signed_angle_deg": 22.51799090491592,
+          "mean_radius_m": 7.619510139330783,
+          "minimum_radius_m": 5.08221393329798,
+          "direction": "left"
+        },
+        {
+          "start_m": 223.59215375329651,
+          "length_m": 4.87030593108275,
+          "signed_angle_deg": 69.40978331275036,
+          "mean_radius_m": 4.020297449009815,
+          "minimum_radius_m": 2.973102803957276,
+          "direction": "left"
+        },
+        {
+          "start_m": 233.691799338754,
+          "length_m": 3.1666771050854186,
+          "signed_angle_deg": -54.40988743880855,
+          "mean_radius_m": 3.3346371724468504,
+          "minimum_radius_m": 1.846587277418196,
+          "direction": "right"
+        },
+        {
+          "start_m": 242.79148001476025,
+          "length_m": 3.8646617080796855,
+          "signed_angle_deg": 64.43544144663795,
+          "mean_radius_m": 3.4364442944363387,
+          "minimum_radius_m": 2.0949689319193863,
+          "direction": "left"
+        },
+        {
+          "start_m": 256.29100629235194,
+          "length_m": 2.881121736904213,
+          "signed_angle_deg": -39.33772815880213,
+          "mean_radius_m": 4.196381527718587,
+          "minimum_radius_m": 2.42031596693713,
+          "direction": "right"
+        },
+        {
+          "start_m": 299.78947985348077,
+          "length_m": 3.5925364454574336,
+          "signed_angle_deg": 29.615348797710343,
+          "mean_radius_m": 6.950354610969685,
+          "minimum_radius_m": 4.994192596199671,
+          "direction": "left"
+        },
+        {
+          "start_m": 306.3892482558589,
+          "length_m": 4.4551408510044475,
+          "signed_angle_deg": 79.45548476234033,
+          "mean_radius_m": 3.2126261473627458,
+          "minimum_radius_m": 2.0407152801984507,
+          "direction": "left"
+        },
+        {
+          "start_m": 330.688395555524,
+          "length_m": 2.9810683827899838,
+          "signed_angle_deg": -39.496795101130886,
+          "mean_radius_m": 4.324468259675715,
+          "minimum_radius_m": 2.4312659241207197,
+          "direction": "right"
+        },
+        {
+          "start_m": 346.9878235795791,
+          "length_m": 3.774920346467582,
+          "signed_angle_deg": 54.365560512148484,
+          "mean_radius_m": 3.978382671182496,
+          "minimum_radius_m": 2.628815634688134,
+          "direction": "left"
+        },
+        {
+          "start_m": 366.18714984104287,
+          "length_m": 3.5860519711139216,
+          "signed_angle_deg": -39.39379680906783,
+          "mean_radius_m": 5.2156852017905155,
+          "minimum_radius_m": 3.3032383351718417,
+          "direction": "right"
+        },
+        {
+          "start_m": 424.48510406204997,
+          "length_m": 6.345671886652983,
+          "signed_angle_deg": 109.45067522924282,
+          "mean_radius_m": 3.321863629607776,
+          "minimum_radius_m": 2.619270277578696,
+          "direction": "left"
+        }
+      ],
+      "primary_coverage": 0.6212814671754299,
+      "supporting_fraction": 0.37871853282457013,
+      "primary_family_count": 2,
+      "family_exposure_fractions": {
+        "corner": 0.12407827676208832,
+        "straight": 0.49720319041334154,
+        "transition": 0.37871853282457013
+      },
+      "left_turn_fraction": 0.6623537846671458,
+      "minimum_corner_angle_deg": 22.51799090491592,
+      "maximum_corner_angle_deg": 109.45067522924282,
+      "median_corner_angle_deg": 51.88943655255771,
+      "p90_corner_angle_deg": 85.52087297564307,
+      "corner_angle_std_deg": 23.144346129107973,
+      "symmetry_error_m": 26.410533570317046,
+      "repetition_fraction": 0.003117109882314979,
+      "annotation_order": [
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "corner",
+        "straight",
+        "transition",
+        "transition"
+      ],
+      "physical_drivability": "unassessed",
+      "driving_difficulty": "unrated",
+      "long_straight_to_tight_corner_count": 1,
+      "primary_family_exposure_fractions": {
+        "corner": 0.12407827676208837,
+        "straight": 0.49720319041334177
+      },
+      "measured_primary_families": [
+        "corner",
+        "straight"
+      ],
+      "active_curvature_fraction": 0.14702547910551841,
+      "primary_active_curvature_exposure": {
+        "corner": 0.1240855745671046,
+        "straight": 0.0
+      },
+      "target_family": null,
+      "target_exposure_fraction": null,
+      "primary_order_transition_matrix": {
+        "corner": {
+          "corner": 0,
+          "straight": 16
+        },
+        "straight": {
+          "corner": 16,
+          "straight": 0
+        }
+      },
+      "primary_family_switch_count": 32,
+      "primary_switch_density_per_100m": 7.504953784466441,
+      "requested_primary_inventory": [
+        {
+          "name": "cluster_1_turn_1",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.65,
+            "turn_angle_deg": 110.0,
+            "direction": "left",
+            "transition_m": 0.75
+          }
+        },
+        {
+          "name": "cluster_1_turn_2",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 3.0,
+            "turn_angle_deg": 45,
+            "direction": "right",
+            "transition_m": 0.75
+          }
+        },
+        {
+          "name": "cluster_1_turn_3",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 1.6,
+            "turn_angle_deg": 80,
+            "direction": "left",
+            "transition_m": 0.75,
+            "end_radius_m": 2.2399999999999998
+          }
+        },
+        {
+          "name": "cluster_1_turn_4",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 1.9500000000000002,
+            "turn_angle_deg": 40.0,
+            "direction": "right",
+            "transition_m": 0.75
+          }
+        },
+        {
+          "name": "cluster_3_turn_1",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 1.6,
+            "turn_angle_deg": 70,
+            "direction": "left",
+            "transition_m": 0.75,
+            "end_radius_m": 2.2399999999999998
+          }
+        },
+        {
+          "name": "cluster_3_turn_2",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.6325000000000003,
+            "turn_angle_deg": 40,
+            "direction": "right",
+            "transition_m": 0.75,
+            "end_radius_m": 1.9500000000000002
+          }
+        },
+        {
+          "name": "cluster_3_turn_3",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.3,
+            "turn_angle_deg": 100,
+            "direction": "left",
+            "transition_m": 0.75
+          }
+        },
+        {
+          "name": "cluster_3_turn_4",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.65,
+            "turn_angle_deg": 50,
+            "direction": "right",
+            "transition_m": 0.75
+          }
+        },
+        {
+          "name": "cluster_2_turn_1",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 3.0,
+            "turn_angle_deg": 70,
+            "direction": "left",
+            "transition_m": 0.75
+          }
+        },
+        {
+          "name": "cluster_2_turn_2",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 1.6,
+            "turn_angle_deg": 55,
+            "direction": "right",
+            "transition_m": 0.75,
+            "end_radius_m": 2.2399999999999998
+          }
+        },
+        {
+          "name": "cluster_2_turn_3",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.6325000000000003,
+            "turn_angle_deg": 65,
+            "direction": "left",
+            "transition_m": 0.75,
+            "end_radius_m": 1.9500000000000002
+          }
+        },
+        {
+          "name": "cluster_2_turn_4",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.3,
+            "turn_angle_deg": 40.0,
+            "direction": "right",
+            "transition_m": 0.75
+          }
+        },
+        {
+          "name": "cluster_4_turn_1",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.6325000000000003,
+            "turn_angle_deg": 80,
+            "direction": "left",
+            "transition_m": 0.75,
+            "end_radius_m": 1.9500000000000002
+          }
+        },
+        {
+          "name": "cluster_4_turn_2",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.3,
+            "turn_angle_deg": 40.0,
+            "direction": "right",
+            "transition_m": 0.75
+          }
+        },
+        {
+          "name": "cluster_4_turn_3",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 2.65,
+            "turn_angle_deg": 55,
+            "direction": "left",
+            "transition_m": 0.75
+          }
+        },
+        {
+          "name": "cluster_4_turn_4",
+          "family": "corner",
+          "parameters": {
+            "radius_m": 3.0,
+            "turn_angle_deg": 40,
+            "direction": "right",
+            "transition_m": 0.75,
+            "end_radius_m": 4.199999999999999
+          }
+        }
+      ],
+      "minimum_width_m": 1.49999867972687,
+      "maximum_width_m": 1.500001321194481,
+      "mean_width_m": 1.4999998446953786,
+      "width_std_m": 6.021062330971362e-07,
+      "minimum_left_width_m": 0.7499993400035592,
+      "minimum_right_width_m": 0.749999339723311,
+      "minimum_raster_width_m": 1.3705938344757445
+    },
+    "layout_solution": {
+      "candidate": 1,
+      "topology": "phase5_2e_technical_long_3_families_2_profile_5",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "method": "bounded_supporting_turns.v1",
+      "status": "candidate",
+      "adjustable_geometry": [
+        "supporting_angles",
+        "supporting_straight_lengths"
+      ],
+      "fixed_primary_heading_rad": 4.886921905584123,
+      "initial_connector_lengths_m": [
+        8.251186118185313,
+        10.726527813178416,
+        6.092469566893412,
+        10.619050611989854,
+        5.949778151742448,
+        5.724682056758684,
+        11.647694493710839,
+        8.858391740011452,
+        7.333110465505579,
+        6.916310613370506,
+        9.243924727023938,
+        7.217027857932299,
+        12.066131541908655,
+        8.340715463209099,
+        8.312445801076073,
+        10.17244089319458
+      ],
+      "initial_supporting_angles_deg": [
+        24.365451427637627,
+        12.000000000000002,
+        26.828228806589774,
+        16.806319765772557
+      ],
+      "supporting_angle_bounds_deg": [
+        [
+          12.0,
+          55.0
+        ],
+        [
+          12.0,
+          55.0
+        ],
+        [
+          12.0,
+          55.0
+        ],
+        [
+          12.0,
+          55.0
+        ]
+      ],
+      "optimization": {
+        "iterations": 5,
+        "evaluations": 106,
+        "history": [
+          {
+            "iteration": 0,
+            "maximum_scaled_residual": 62.86067458280806,
+            "position_residual_m": 68.34023966632304,
+            "heading_residual_rad": 0.0,
+            "length_residual_m": 14.226843900103574,
+            "damping": 1e-05
+          },
+          {
+            "iteration": 1,
+            "maximum_scaled_residual": 26.3164079470028,
+            "position_residual_m": 34.86797535207347,
+            "heading_residual_rad": 0.5918838299255889,
+            "length_residual_m": 2.9594077876677716,
+            "damping": 3.3333333333333337e-06
+          },
+          {
+            "iteration": 2,
+            "maximum_scaled_residual": 7.054876527039449,
+            "position_residual_m": 8.257297955054451,
+            "heading_residual_rad": 1.9895367042721546e-05,
+            "length_residual_m": 1.1169681215505989e-06,
+            "damping": 1.1111111111111112e-06
+          },
+          {
+            "iteration": 3,
+            "maximum_scaled_residual": 0.3290358389793812,
+            "position_residual_m": 0.34555331786290955,
+            "heading_residual_rad": 1.6416192849533218e-09,
+            "length_residual_m": 2.05773176276125e-11,
+            "damping": 3.703703703703704e-07
+          },
+          {
+            "iteration": 4,
+            "maximum_scaled_residual": 0.0003263633456977999,
+            "position_residual_m": 0.000338973464487253,
+            "heading_residual_rad": 1.2458478693133657e-11,
+            "length_residual_m": 1.0800249583553523e-12,
+            "damping": 1.234567901234568e-07
+          },
+          {
+            "iteration": 5,
+            "maximum_scaled_residual": 9.972697990605498e-10,
+            "position_residual_m": 1.0229172997017637e-09,
+            "heading_residual_rad": 2.6645352591003757e-15,
+            "length_residual_m": 0.0,
+            "damping": 4.11522633744856e-08
+          }
+        ],
+        "maximum_scaled_residual": 9.972697990605498e-10,
+        "converged": true
+      },
+      "connector_lengths_m": [
+        14.492095549341563,
+        15.510804444399415,
+        11.137040541716704,
+        16.781274165334597,
+        7.497225575210639,
+        10.64266766558275,
+        7.847434691786968,
+        5.30482828880178,
+        2.787097864833362,
+        2.4843669606297225,
+        5.2126539712797415,
+        3.4046254537944773,
+        15.451120898468623,
+        7.891319826145453,
+        12.878719160931077,
+        12.375456757537775
+      ],
+      "supporting_angles_deg": [
+        14.389830529585888,
+        30.290962822704792,
+        23.16232357725567,
+        12.156883070453793
+      ],
+      "closure_residual_scaled": [
+        -2.276241417575875e-10,
+        -9.972697990605498e-10,
+        2.6645352591003757e-14,
+        0.0
+      ]
+    },
+    "layout_attempts": [
+      {
+        "candidate": 1,
+        "topology": "phase5_2e_technical_long_3_families_2_profile_5",
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "method": "bounded_supporting_turns.v1",
+        "status": "selected",
+        "adjustable_geometry": [
+          "supporting_angles",
+          "supporting_straight_lengths"
+        ],
+        "fixed_primary_heading_rad": 4.886921905584123,
+        "initial_connector_lengths_m": [
+          8.251186118185313,
+          10.726527813178416,
+          6.092469566893412,
+          10.619050611989854,
+          5.949778151742448,
+          5.724682056758684,
+          11.647694493710839,
+          8.858391740011452,
+          7.333110465505579,
+          6.916310613370506,
+          9.243924727023938,
+          7.217027857932299,
+          12.066131541908655,
+          8.340715463209099,
+          8.312445801076073,
+          10.17244089319458
+        ],
+        "initial_supporting_angles_deg": [
+          24.365451427637627,
+          12.000000000000002,
+          26.828228806589774,
+          16.806319765772557
+        ],
+        "supporting_angle_bounds_deg": [
+          [
+            12.0,
+            55.0
+          ],
+          [
+            12.0,
+            55.0
+          ],
+          [
+            12.0,
+            55.0
+          ],
+          [
+            12.0,
+            55.0
+          ]
+        ],
+        "optimization": {
+          "iterations": 5,
+          "evaluations": 106,
+          "history": [
+            {
+              "iteration": 0,
+              "maximum_scaled_residual": 62.86067458280806,
+              "position_residual_m": 68.34023966632304,
+              "heading_residual_rad": 0.0,
+              "length_residual_m": 14.226843900103574,
+              "damping": 1e-05
+            },
+            {
+              "iteration": 1,
+              "maximum_scaled_residual": 26.3164079470028,
+              "position_residual_m": 34.86797535207347,
+              "heading_residual_rad": 0.5918838299255889,
+              "length_residual_m": 2.9594077876677716,
+              "damping": 3.3333333333333337e-06
+            },
+            {
+              "iteration": 2,
+              "maximum_scaled_residual": 7.054876527039449,
+              "position_residual_m": 8.257297955054451,
+              "heading_residual_rad": 1.9895367042721546e-05,
+              "length_residual_m": 1.1169681215505989e-06,
+              "damping": 1.1111111111111112e-06
+            },
+            {
+              "iteration": 3,
+              "maximum_scaled_residual": 0.3290358389793812,
+              "position_residual_m": 0.34555331786290955,
+              "heading_residual_rad": 1.6416192849533218e-09,
+              "length_residual_m": 2.05773176276125e-11,
+              "damping": 3.703703703703704e-07
+            },
+            {
+              "iteration": 4,
+              "maximum_scaled_residual": 0.0003263633456977999,
+              "position_residual_m": 0.000338973464487253,
+              "heading_residual_rad": 1.2458478693133657e-11,
+              "length_residual_m": 1.0800249583553523e-12,
+              "damping": 1.234567901234568e-07
+            },
+            {
+              "iteration": 5,
+              "maximum_scaled_residual": 9.972697990605498e-10,
+              "position_residual_m": 1.0229172997017637e-09,
+              "heading_residual_rad": 2.6645352591003757e-15,
+              "length_residual_m": 0.0,
+              "damping": 4.11522633744856e-08
+            }
+          ],
+          "maximum_scaled_residual": 9.972697990605498e-10,
+          "converged": true
+        },
+        "connector_lengths_m": [
+          14.492095549341563,
+          15.510804444399415,
+          11.137040541716704,
+          16.781274165334597,
+          7.497225575210639,
+          10.64266766558275,
+          7.847434691786968,
+          5.30482828880178,
+          2.787097864833362,
+          2.4843669606297225,
+          5.2126539712797415,
+          3.4046254537944773,
+          15.451120898468623,
+          7.891319826145453,
+          12.878719160931077,
+          12.375456757537775
+        ],
+        "supporting_angles_deg": [
+          14.389830529585888,
+          30.290962822704792,
+          23.16232357725567,
+          12.156883070453793
+        ],
+        "closure_residual_scaled": [
+          -2.276241417575875e-10,
+          -9.972697990605498e-10,
+          2.6645352591003757e-14,
+          0.0
+        ],
+        "geometric_selection_score": -0.3737012365152116,
+        "composition": {
+          "primary_families": [
+            "corner",
+            "straight"
+          ],
+          "exposure": {
+            "corner": 0.12407827676208837,
+            "straight": 0.49720319041334177
+          }
+        }
+      }
+    ],
+    "geometric_selection_score": -0.3737012365152116,
+    "selection_policy": "centerline objectives first; width validation cannot change the winner",
+    "evaluation_metadata_only": true,
+    "policy_observations_changed": false,
+    "integration": {
+      "status": "not_run",
+      "reason": "offline_geometry_scope"
+    },
+    "width_profile_origin": "exported centerline seam",
+    "layout_selection": {
+      "selected_candidate": 1,
+      "evaluated_candidates": 1,
+      "valid_candidates": 1
+    }
+  },
+  "occupancy_mode": "corridor",
+  "maneuvers": [
+    {
+      "id": "maneuver_001",
+      "type": "corner",
+      "direction": "left",
+      "s_start_m": 424.6972639647484,
+      "s_end_m": 4.1494720318555665,
+      "length_m": 5.837245457114673,
+      "wraps_seam": true,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 2.65,
+        "end_radius_m": 2.65,
+        "turn_angle_deg": 110.0,
+        "direction": "left",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "constant",
+        "body_radius_knots_m": [
+          2.65,
+          2.65
+        ],
+        "body_cell_length_m": 4.33763476956347,
+        "composition_role": "primary",
+        "inventory_name": "cluster_1_turn_1",
+        "inventory_index": 0,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 5.837245457114673,
+        "curve_arc_length_m": 5.83763476956347,
+        "signed_heading_change_rad": 1.9198621771937627,
+        "absolute_heading_change_rad": 1.9198621771937627,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.37735849056603776,
+        "minimum_radius_m": 2.65,
+        "maximum_curvature_rate_inv_m2": 0.7495828520087289,
+        "maximum_sampled_curvature_rate_inv_m2": 0.7547169811320756,
+        "start_heading_rad": 0.0,
+        "end_heading_rad": 1.9198621771937627,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 1.4334161914604444,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          1.9198621771937627
+        ],
+        "geometric_curvature_error_inv_m": 0.012748963673773539,
+        "maximum_tangent_error_rad": 0.0006633121547232612,
+        "geometric_minimum_radius_m": 2.6493500284779166,
+        "lateral_displacement_m": 3.915744,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "constant",
+        "achieved_body_radii_m": [
+          2.65,
+          2.65
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 2.65,
+          "end_radius_m": 2.65,
+          "turn_angle_deg": 110.0,
+          "direction": "left",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "constant",
+          "body_radius_knots_m": [
+            2.65,
+            2.65
+          ],
+          "body_cell_length_m": 4.33763476956347
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_002",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 4.149472031855598,
+      "s_end_m": 10.149472338480432,
+      "length_m": 6.000000306624834,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 6.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_1_turn_1_straight",
+        "inventory_index": 0,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 6.0000003066248375,
+        "curve_arc_length_m": 6.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 1.9198621771937627,
+        "end_heading_rad": 1.9198621771937627,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 7.022819643726198e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.900723274152719e-05,
+        "maximum_tangent_error_rad": 5.7907974024828945e-06,
+        "geometric_minimum_radius_m": 11235.042020730527,
+        "lateral_displacement_m": 3.7447318357308745e-08,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_003",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 10.149472338480432,
+      "s_end_m": 24.641567793304826,
+      "length_m": 14.492095454824394,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 14.492095549341563,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 14.492095549341563
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 14.49209545482443,
+        "curve_arc_length_m": 14.492095549341565,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 1.9198621771937627,
+        "end_heading_rad": 1.9198621771937627,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.354216987095486e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.935079538367515e-05,
+        "maximum_tangent_error_rad": 5.9467902620014e-06,
+        "geometric_minimum_radius_m": 11191.8421733793,
+        "lateral_displacement_m": 4.6344316295687804e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 14.49209545482443,
+          "curve_arc_length_m": 14.492095549341565,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 1.9198621771937627,
+          "end_heading_rad": 1.9198621771937627,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 8.354216987095486e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 8.935079538367515e-05,
+          "maximum_tangent_error_rad": 5.9467902620014e-06,
+          "geometric_minimum_radius_m": 11191.8421733793,
+          "lateral_displacement_m": 4.6344316295687804e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_004",
+      "type": "corner",
+      "direction": "right",
+      "s_start_m": 24.641567793304826,
+      "s_end_m": 27.747637299143232,
+      "length_m": 3.1060695058384056,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 3.0,
+        "end_radius_m": 3.0,
+        "turn_angle_deg": 45,
+        "direction": "right",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "constant",
+        "body_radius_knots_m": [
+          3.0,
+          3.0
+        ],
+        "body_cell_length_m": 1.6061944901923448,
+        "composition_role": "primary",
+        "inventory_name": "cluster_1_turn_2",
+        "inventory_index": 1,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.1060695058384,
+        "curve_arc_length_m": 3.106194490192344,
+        "signed_heading_change_rad": -0.7853981633974483,
+        "absolute_heading_change_rad": 0.7853981633974483,
+        "minimum_curvature_inv_m": -0.3333333333333333,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": 3.0,
+        "maximum_curvature_rate_inv_m2": 0.6621315192743953,
+        "maximum_sampled_curvature_rate_inv_m2": 0.6666666666666666,
+        "start_heading_rad": 1.9198621771937627,
+        "end_heading_rad": 1.1344640137963145,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.3675027922876238,
+        "direction_reversals": 0,
+        "turn_signs": [
+          -1
+        ],
+        "lobe_heading_changes_rad": [
+          0.7853981633974483
+        ],
+        "geometric_curvature_error_inv_m": 0.011153566626896691,
+        "maximum_tangent_error_rad": 0.0005871967978008374,
+        "geometric_minimum_radius_m": 2.9993705191829663,
+        "lateral_displacement_m": -1.1451517524290666,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "constant",
+        "achieved_body_radii_m": [
+          3.0,
+          3.0000000000000018
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 3.0,
+          "end_radius_m": 3.0,
+          "turn_angle_deg": 45,
+          "direction": "right",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "constant",
+          "body_radius_knots_m": [
+            3.0,
+            3.0
+          ],
+          "body_cell_length_m": 1.6061944901923448
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": -0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_005",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 27.747637299143232,
+      "s_end_m": 30.747637062649304,
+      "length_m": 2.9999997635060716,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 3.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_1_turn_2_straight",
+        "inventory_index": 1,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 2.9999997635061058,
+        "curve_arc_length_m": 3.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 1.1344640137963145,
+        "end_heading_rad": 1.1344640137963145,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 7.297367241786621e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 6.293778010053526e-05,
+        "maximum_tangent_error_rad": 5.8760422869674755e-06,
+        "geometric_minimum_radius_m": 15888.707838163733,
+        "lateral_displacement_m": -3.4726654463135276e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_006",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 30.747637062649304,
+      "s_end_m": 46.258441552221704,
+      "length_m": 15.5108044895724,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 15.510804444399415,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 15.510804444399415
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 15.510804489572335,
+        "curve_arc_length_m": 15.510804444399419,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 1.1344640137963145,
+        "end_heading_rad": 1.1344640137963145,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 9.023618347433442e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.335025034908888e-05,
+        "maximum_tangent_error_rad": 6.239228046656109e-06,
+        "geometric_minimum_radius_m": 10712.344061857786,
+        "lateral_displacement_m": 2.5548485815818367e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 15.510804489572335,
+          "curve_arc_length_m": 15.510804444399419,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 1.1344640137963145,
+          "end_heading_rad": 1.1344640137963145,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 9.023618347433442e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.335025034908888e-05,
+          "maximum_tangent_error_rad": 6.239228046656109e-06,
+          "geometric_minimum_radius_m": 10712.344061857786,
+          "lateral_displacement_m": 2.5548485815818367e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_007",
+      "type": "corner",
+      "direction": "left",
+      "s_start_m": 46.258441552221704,
+      "s_end_m": 49.614424488498045,
+      "length_m": 3.355982936276341,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 1.6,
+        "end_radius_m": 2.2399999999999998,
+        "turn_angle_deg": 80,
+        "direction": "left",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "increasing_radius",
+        "body_radius_knots_m": [
+          1.6,
+          2.2399999999999998
+        ],
+        "body_cell_length_m": 1.8563583496448655,
+        "composition_role": "primary",
+        "inventory_name": "cluster_1_turn_3",
+        "inventory_index": 2,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.3559829362763556,
+        "curve_arc_length_m": 3.3563583496448643,
+        "signed_heading_change_rad": 1.396263401595464,
+        "absolute_heading_change_rad": 1.396263401595464,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.625,
+        "minimum_radius_m": 1.6,
+        "maximum_curvature_rate_inv_m2": 1.241496598639409,
+        "maximum_sampled_curvature_rate_inv_m2": 1.25,
+        "start_heading_rad": 1.1344640137963145,
+        "end_heading_rad": 2.5307274153917785,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.6726038927995921,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          1.396263401595464
+        ],
+        "geometric_curvature_error_inv_m": 0.021063329365348382,
+        "maximum_tangent_error_rad": 0.0011004811242401047,
+        "geometric_minimum_radius_m": 1.6059799705874258,
+        "lateral_displacement_m": 2.0162990992339274,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "increasing_radius",
+        "achieved_body_radii_m": [
+          1.6,
+          2.240000000000001
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 1.6,
+          "end_radius_m": 2.2399999999999998,
+          "turn_angle_deg": 80,
+          "direction": "left",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "increasing_radius",
+          "body_radius_knots_m": [
+            1.6,
+            2.2399999999999998
+          ],
+          "body_cell_length_m": 1.8563583496448655
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_008",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 49.614424488498045,
+      "s_end_m": 53.61442448943879,
+      "length_m": 4.000000000940744,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 4.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_1_turn_3_straight",
+        "inventory_index": 2,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 4.000000000940779,
+        "curve_arc_length_m": 4.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 2.5307274153917785,
+        "end_heading_rad": 2.5307274153917785,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.144035015063657e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 0.0001006251913325541,
+        "maximum_tangent_error_rad": 6.959634459402508e-06,
+        "geometric_minimum_radius_m": 9937.86930248034,
+        "lateral_displacement_m": -3.10165172434651e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_009",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 53.61442448943879,
+      "s_end_m": 64.75146458488956,
+      "length_m": 11.137040095450764,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 11.137040541716704,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 11.137040541716704
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 11.137040095450839,
+        "curve_arc_length_m": 11.1370405417167,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 2.5307274153917785,
+        "end_heading_rad": 2.5307274153917785,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 6.721648606363022e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.71158148572293e-05,
+        "maximum_tangent_error_rad": 8.611103374800422e-06,
+        "geometric_minimum_radius_m": 10296.984085136985,
+        "lateral_displacement_m": -2.8149999753424026e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 11.137040095450839,
+          "curve_arc_length_m": 11.1370405417167,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 2.5307274153917785,
+          "end_heading_rad": 2.5307274153917785,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 6.721648606363022e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.71158148572293e-05,
+          "maximum_tangent_error_rad": 8.611103374800422e-06,
+          "geometric_minimum_radius_m": 10296.984085136985,
+          "lateral_displacement_m": -2.8149999753424026e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_010",
+      "type": "corner",
+      "direction": "right",
+      "s_start_m": 64.75146458488955,
+      "s_end_m": 66.86268700273241,
+      "length_m": 2.1112224178428676,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 1.9500000000000002,
+        "end_radius_m": 1.9500000000000002,
+        "turn_angle_deg": 40.0,
+        "direction": "right",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "constant",
+        "body_radius_knots_m": [
+          1.9500000000000002,
+          1.9500000000000002
+        ],
+        "body_cell_length_m": 0.6113568165555772,
+        "composition_role": "primary",
+        "inventory_name": "cluster_1_turn_4",
+        "inventory_index": 3,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 2.1112224178428916,
+        "curve_arc_length_m": 2.1113568165555705,
+        "signed_heading_change_rad": -0.6981317007977321,
+        "absolute_heading_change_rad": 0.6981317007977321,
+        "minimum_curvature_inv_m": -0.5128205128205128,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": 1.9500000000000002,
+        "maximum_curvature_rate_inv_m2": 1.018663875806963,
+        "maximum_sampled_curvature_rate_inv_m2": 1.0256410256410255,
+        "start_heading_rad": 2.5307274153917785,
+        "end_heading_rad": 1.8325957145940464,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.23901079216653898,
+        "direction_reversals": 0,
+        "turn_signs": [
+          -1
+        ],
+        "lobe_heading_changes_rad": [
+          0.6981317007977321
+        ],
+        "geometric_curvature_error_inv_m": 0.017400898730983938,
+        "maximum_tangent_error_rad": 0.0009012625135493835,
+        "geometric_minimum_radius_m": 1.9496642237085475,
+        "lateral_displacement_m": -0.6988022944961642,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "constant",
+        "achieved_body_radii_m": [
+          1.9500000000000002,
+          1.9500000000000068
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 1.9500000000000002,
+          "end_radius_m": 1.9500000000000002,
+          "turn_angle_deg": 40.0,
+          "direction": "right",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "constant",
+          "body_radius_knots_m": [
+            1.9500000000000002,
+            1.9500000000000002
+          ],
+          "body_cell_length_m": 0.6113568165555772
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": -0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_011",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 66.86268700273241,
+      "s_end_m": 104.86268739879563,
+      "length_m": 38.000000396063214,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 38.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_1_turn_4_straight",
+        "inventory_index": 3,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 38.0000003960627,
+        "curve_arc_length_m": 38.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 1.8325957145940464,
+        "end_heading_rad": 1.8325957145940464,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 9.977564147382518e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.523045375134242e-05,
+        "maximum_tangent_error_rad": 6.744323400198482e-06,
+        "geometric_minimum_radius_m": 11732.895414560075,
+        "lateral_displacement_m": -8.451246280571922e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_012",
+      "type": "transition",
+      "direction": "left",
+      "s_start_m": 104.86268739879563,
+      "s_end_m": 106.81841392975626,
+      "length_m": 1.9557265309606322,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 1.9557496077263652,
+        "k_start_inv_m": 0,
+        "k_end_inv_m": 0,
+        "source_type": "sweeper",
+        "source_parameters": {
+          "radius_m": 5.0,
+          "turn_angle_rad": 0.25114992154527305,
+          "direction": "left",
+          "entry_transition_m": 0.7,
+          "exit_transition_m": 0.7,
+          "end_radius_m": null
+        },
+        "connector_purpose": "supporting_turn",
+        "adjustable": true,
+        "composition_role": "supporting_turn",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 1.9557265309606404,
+        "curve_arc_length_m": 1.9557496077263608,
+        "signed_heading_change_rad": 0.25114992154527305,
+        "absolute_heading_change_rad": 0.25114992154527305,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.2,
+        "minimum_radius_m": 5.0,
+        "maximum_curvature_rate_inv_m2": 0.4126984126984365,
+        "maximum_sampled_curvature_rate_inv_m2": 0.42857142857142866,
+        "start_heading_rad": 1.8325957145940464,
+        "end_heading_rad": 2.0837456361393194,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.08046407451060955,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          0.25114992154527305
+        ],
+        "geometric_curvature_error_inv_m": 0.0018793644078465288,
+        "maximum_tangent_error_rad": 0.00047434409827351587,
+        "geometric_minimum_radius_m": 4.998234332493391,
+        "lateral_displacement_m": 0.2439151570226989,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 1.9557265309606404,
+          "curve_arc_length_m": 1.9557496077263608,
+          "signed_heading_change_rad": 0.25114992154527305,
+          "absolute_heading_change_rad": 0.25114992154527305,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.2,
+          "minimum_radius_m": 5.0,
+          "maximum_curvature_rate_inv_m2": 0.4126984126984365,
+          "maximum_sampled_curvature_rate_inv_m2": 0.42857142857142866,
+          "start_heading_rad": 1.8325957145940464,
+          "end_heading_rad": 2.0837456361393194,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 0.08046407451060955,
+          "direction_reversals": 0,
+          "turn_signs": [
+            1
+          ],
+          "lobe_heading_changes_rad": [
+            0.25114992154527305
+          ],
+          "geometric_curvature_error_inv_m": 0.0018793644078465288,
+          "maximum_tangent_error_rad": 0.00047434409827351587,
+          "geometric_minimum_radius_m": 4.998234332493391,
+          "lateral_displacement_m": 0.2439151570226989,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_013",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 106.81841392975626,
+      "s_end_m": 123.59968771959741,
+      "length_m": 16.78127378984115,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 16.781274165334597,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 16.781274165334597
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 16.78127378984139,
+        "curve_arc_length_m": 16.781274165334594,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 2.0837456361393194,
+        "end_heading_rad": 2.0837456361393194,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 1.025473164082634e-06,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.479798079744368e-05,
+        "maximum_tangent_error_rad": 7.762333771754726e-06,
+        "geometric_minimum_radius_m": 10548.747890914634,
+        "lateral_displacement_m": 8.772332975581776e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 16.78127378984139,
+          "curve_arc_length_m": 16.781274165334594,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 2.0837456361393194,
+          "end_heading_rad": 2.0837456361393194,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 1.025473164082634e-06,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.479798079744368e-05,
+          "maximum_tangent_error_rad": 7.762333771754726e-06,
+          "geometric_minimum_radius_m": 10548.747890914634,
+          "lateral_displacement_m": 8.772332975581776e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_014",
+      "type": "corner",
+      "direction": "left",
+      "s_start_m": 123.59968771959741,
+      "s_end_m": 126.629936224819,
+      "length_m": 3.030248505221593,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 1.6,
+        "end_radius_m": 2.2399999999999998,
+        "turn_angle_deg": 70,
+        "direction": "left",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "increasing_radius",
+        "body_radius_knots_m": [
+          1.6,
+          2.2399999999999998
+        ],
+        "body_cell_length_m": 1.5305635559392572,
+        "composition_role": "primary",
+        "inventory_name": "cluster_3_turn_1",
+        "inventory_index": 4,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.030248505221599,
+        "curve_arc_length_m": 3.0305635559392528,
+        "signed_heading_change_rad": 1.221730476396031,
+        "absolute_heading_change_rad": 1.221730476396031,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.625,
+        "minimum_radius_m": 1.6,
+        "maximum_curvature_rate_inv_m2": 1.241496598639409,
+        "maximum_sampled_curvature_rate_inv_m2": 1.25,
+        "start_heading_rad": 2.0837456361393194,
+        "end_heading_rad": 3.3054761125353505,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.547489972604075,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          1.221730476396031
+        ],
+        "geometric_curvature_error_inv_m": 0.021137398066744306,
+        "maximum_tangent_error_rad": 0.0010968240426874054,
+        "geometric_minimum_radius_m": 1.6079350437556872,
+        "lateral_displacement_m": 1.6689574179336542,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "increasing_radius",
+        "achieved_body_radii_m": [
+          1.6,
+          2.240000000000005
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 1.6,
+          "end_radius_m": 2.2399999999999998,
+          "turn_angle_deg": 70,
+          "direction": "left",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "increasing_radius",
+          "body_radius_knots_m": [
+            1.6,
+            2.2399999999999998
+          ],
+          "body_cell_length_m": 1.5305635559392572
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_015",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 126.629936224819,
+      "s_end_m": 130.62993578885158,
+      "length_m": 3.999999564032578,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 4.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_3_turn_1_straight",
+        "inventory_index": 4,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.9999995640323376,
+        "curve_arc_length_m": 4.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 3.3054761125353505,
+        "end_heading_rad": 3.3054761125353505,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.696250911351775e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.306998488103868e-05,
+        "maximum_tangent_error_rad": 7.5596365614278986e-06,
+        "geometric_minimum_radius_m": 12038.04239801008,
+        "lateral_displacement_m": 6.711457007924082e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_016",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 130.62993578885158,
+      "s_end_m": 138.1271619719594,
+      "length_m": 7.497226183107813,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 7.497225575210639,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 7.497225575210639
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 7.4972261831074665,
+        "curve_arc_length_m": 7.497225575210649,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 3.3054761125353505,
+        "end_heading_rad": 3.3054761125353505,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 7.724136676020569e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.1185929844431e-05,
+        "maximum_tangent_error_rad": 5.718508552664967e-06,
+        "geometric_minimum_radius_m": 12317.405268575558,
+        "lateral_displacement_m": -8.52661301786739e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 7.4972261831074665,
+          "curve_arc_length_m": 7.497225575210649,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 3.3054761125353505,
+          "end_heading_rad": 3.3054761125353505,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 7.724136676020569e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 8.1185929844431e-05,
+          "maximum_tangent_error_rad": 5.718508552664967e-06,
+          "geometric_minimum_radius_m": 12317.405268575558,
+          "lateral_displacement_m": -8.52661301786739e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_017",
+      "type": "corner",
+      "direction": "right",
+      "s_start_m": 138.1271619719594,
+      "s_end_m": 140.44114114818979,
+      "length_m": 2.31397917623039,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 2.6325000000000003,
+        "end_radius_m": 1.9500000000000002,
+        "turn_angle_deg": 40,
+        "direction": "right",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "decreasing_radius",
+        "body_radius_knots_m": [
+          2.6325000000000003,
+          1.9500000000000002
+        ],
+        "body_cell_length_m": 0.8141120871064078,
+        "composition_role": "primary",
+        "inventory_name": "cluster_3_turn_2",
+        "inventory_index": 5,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 2.3139791762303528,
+        "curve_arc_length_m": 2.3141120871063947,
+        "signed_heading_change_rad": -0.6981317007977319,
+        "absolute_heading_change_rad": 0.6981317007977319,
+        "minimum_curvature_inv_m": -0.5128205128205128,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": 1.9500000000000002,
+        "maximum_curvature_rate_inv_m2": 1.018663875806963,
+        "maximum_sampled_curvature_rate_inv_m2": 1.0256410256410255,
+        "start_heading_rad": 3.3054761125353505,
+        "end_heading_rad": 2.6073444117376186,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.25803309896106924,
+        "direction_reversals": 0,
+        "turn_signs": [
+          -1
+        ],
+        "lobe_heading_changes_rad": [
+          0.6981317007977319
+        ],
+        "geometric_curvature_error_inv_m": 0.01749993778586928,
+        "maximum_tangent_error_rad": 0.0008946682444701537,
+        "geometric_minimum_radius_m": 1.9613539680073837,
+        "lateral_displacement_m": -0.7289310340050155,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "decreasing_radius",
+        "achieved_body_radii_m": [
+          2.6325000000000003,
+          1.9500000000000133
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 2.6325000000000003,
+          "end_radius_m": 1.9500000000000002,
+          "turn_angle_deg": 40,
+          "direction": "right",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "decreasing_radius",
+          "body_radius_knots_m": [
+            2.6325000000000003,
+            1.9500000000000002
+          ],
+          "body_cell_length_m": 0.8141120871064078
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": -0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_018",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 140.44114114818979,
+      "s_end_m": 145.44114092296758,
+      "length_m": 4.999999774777791,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 5.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_3_turn_2_straight",
+        "inventory_index": 5,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 4.999999774777698,
+        "curve_arc_length_m": 5.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 2.6073444117376186,
+        "end_heading_rad": 2.6073444117376186,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.199968397457291e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.665627687438325e-05,
+        "maximum_tangent_error_rad": 6.936162760595721e-06,
+        "geometric_minimum_radius_m": 10345.939574101569,
+        "lateral_displacement_m": -2.409092494382037e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_019",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 145.44114092296758,
+      "s_end_m": 156.08380918814277,
+      "length_m": 10.642668265175189,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 10.64266766558275,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 10.64266766558275
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 10.642668265175189,
+        "curve_arc_length_m": 10.642667665582763,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 2.6073444117376186,
+        "end_heading_rad": 2.6073444117376186,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 6.780357786545676e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.579640664266196e-05,
+        "maximum_tangent_error_rad": 8.593695603575924e-06,
+        "geometric_minimum_radius_m": 10438.804909772682,
+        "lateral_displacement_m": -2.83583440285895e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 10.642668265175189,
+          "curve_arc_length_m": 10.642667665582763,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 2.6073444117376186,
+          "end_heading_rad": 2.6073444117376186,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 6.780357786545676e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.579640664266196e-05,
+          "maximum_tangent_error_rad": 8.593695603575924e-06,
+          "geometric_minimum_radius_m": 10438.804909772682,
+          "lateral_displacement_m": -2.83583440285895e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_020",
+      "type": "corner",
+      "direction": "left",
+      "s_start_m": 156.08380918814277,
+      "s_end_m": 160.84766977846334,
+      "length_m": 4.763860590320576,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 2.3,
+        "end_radius_m": 2.3,
+        "turn_angle_deg": 100,
+        "direction": "left",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "constant",
+        "body_radius_knots_m": [
+          2.3,
+          2.3
+        ],
+        "body_cell_length_m": 3.2642572795869578,
+        "composition_role": "primary",
+        "inventory_name": "cluster_3_turn_3",
+        "inventory_index": 6,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 4.763860590320648,
+        "curve_arc_length_m": 4.764257279586957,
+        "signed_heading_change_rad": 1.7453292519943293,
+        "absolute_heading_change_rad": 1.7453292519943293,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.4347826086956522,
+        "minimum_radius_m": 2.3,
+        "maximum_curvature_rate_inv_m2": 0.8636498077493837,
+        "maximum_sampled_curvature_rate_inv_m2": 0.8695652173913043,
+        "start_heading_rad": 2.6073444117376186,
+        "end_heading_rad": 4.352673663731948,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 1.1048062628009798,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          1.7453292519943293
+        ],
+        "geometric_curvature_error_inv_m": 0.01471221659311761,
+        "maximum_tangent_error_rad": 0.0007617049216162248,
+        "geometric_minimum_radius_m": 2.2993987645633576,
+        "lateral_displacement_m": 3.075709282939422,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "constant",
+        "achieved_body_radii_m": [
+          2.3,
+          2.300000000000001
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 2.3,
+          "end_radius_m": 2.3,
+          "turn_angle_deg": 100,
+          "direction": "left",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "constant",
+          "body_radius_knots_m": [
+            2.3,
+            2.3
+          ],
+          "body_cell_length_m": 3.2642572795869578
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_021",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 160.84766977846334,
+      "s_end_m": 166.84766947469097,
+      "length_m": 5.999999696227633,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 6.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_3_turn_3_straight",
+        "inventory_index": 6,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 5.999999696227537,
+        "curve_arc_length_m": 6.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 4.352673663731948,
+        "end_heading_rad": 4.352673663731948,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.427202080223527e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.94450968128975e-05,
+        "maximum_tangent_error_rad": 8.317067723662822e-06,
+        "geometric_minimum_radius_m": 11180.042681286532,
+        "lateral_displacement_m": -4.255958105936486e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_022",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 166.84766947469097,
+      "s_end_m": 174.69510422699184,
+      "length_m": 7.84743475230087,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 7.847434691786968,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 7.847434691786968
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 7.847434752300966,
+        "curve_arc_length_m": 7.847434691786958,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 4.352673663731948,
+        "end_heading_rad": 4.352673663731948,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 5.316330997446268e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.110678090186946e-05,
+        "maximum_tangent_error_rad": 8.518917118639072e-06,
+        "geometric_minimum_radius_m": 10976.131415257594,
+        "lateral_displacement_m": 1.3164676859744873e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 7.847434752300966,
+          "curve_arc_length_m": 7.847434691786958,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 4.352673663731948,
+          "end_heading_rad": 4.352673663731948,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 5.316330997446268e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.110678090186946e-05,
+          "maximum_tangent_error_rad": 8.518917118639072e-06,
+          "geometric_minimum_radius_m": 10976.131415257594,
+          "lateral_displacement_m": 1.3164676859744873e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_023",
+      "type": "corner",
+      "direction": "right",
+      "s_start_m": 174.69510422699184,
+      "s_end_m": 177.7575149851073,
+      "length_m": 3.0624107581154476,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 2.65,
+        "end_radius_m": 2.65,
+        "turn_angle_deg": 50,
+        "direction": "right",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "constant",
+        "body_radius_knots_m": [
+          2.65,
+          2.65
+        ],
+        "body_cell_length_m": 1.5625612588924864,
+        "composition_role": "primary",
+        "inventory_name": "cluster_3_turn_4",
+        "inventory_index": 7,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.062410758115369,
+        "curve_arc_length_m": 3.0625612588924866,
+        "signed_heading_change_rad": -0.8726646259971651,
+        "absolute_heading_change_rad": 0.8726646259971651,
+        "minimum_curvature_inv_m": -0.37735849056603776,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": 2.65,
+        "maximum_curvature_rate_inv_m2": 0.749582852008899,
+        "maximum_sampled_curvature_rate_inv_m2": 0.7547169811320756,
+        "start_heading_rad": 4.352673663731948,
+        "end_heading_rad": 3.4800090377347828,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.4019094088374961,
+        "direction_reversals": 0,
+        "turn_signs": [
+          -1
+        ],
+        "lobe_heading_changes_rad": [
+          0.8726646259971651
+        ],
+        "geometric_curvature_error_inv_m": 0.012799557052232263,
+        "maximum_tangent_error_rad": 0.0006620777648593583,
+        "geometric_minimum_radius_m": 2.6490222695154064,
+        "lateral_displacement_m": -1.2356832083918556,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "constant",
+        "achieved_body_radii_m": [
+          2.65,
+          2.65
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 2.65,
+          "end_radius_m": 2.65,
+          "turn_angle_deg": 50,
+          "direction": "right",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "constant",
+          "body_radius_knots_m": [
+            2.65,
+            2.65
+          ],
+          "body_cell_length_m": 1.5625612588924864
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": -0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_024",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 177.7575149851073,
+      "s_end_m": 215.75751551987818,
+      "length_m": 38.00000053477089,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 38.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_3_turn_4_straight",
+        "inventory_index": 7,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 38.00000053476926,
+        "curve_arc_length_m": 38.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 3.4800090377347828,
+        "end_heading_rad": 3.4800090377347828,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 9.773106457652482e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.874770802902729e-05,
+        "maximum_tangent_error_rad": 7.206916147662459e-06,
+        "geometric_minimum_radius_m": 11267.896627515423,
+        "lateral_displacement_m": 7.577334919517398e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_025",
+      "type": "transition",
+      "direction": "left",
+      "s_start_m": 215.75751551987818,
+      "s_end_m": 218.47877043586513,
+      "length_m": 2.721254915986947,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 2.721294044177113,
+        "k_start_inv_m": 0,
+        "k_end_inv_m": 0,
+        "source_type": "sweeper",
+        "source_parameters": {
+          "radius_m": 5.0,
+          "turn_angle_rad": 0.4042588088354226,
+          "direction": "left",
+          "entry_transition_m": 0.7,
+          "exit_transition_m": 0.7,
+          "end_radius_m": null
+        },
+        "connector_purpose": "supporting_turn",
+        "adjustable": true,
+        "composition_role": "supporting_turn",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 2.721254915987007,
+        "curve_arc_length_m": 2.721294044177114,
+        "signed_heading_change_rad": 0.4042588088354222,
+        "absolute_heading_change_rad": 0.4042588088354222,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.2,
+        "minimum_radius_m": 5.0,
+        "maximum_curvature_rate_inv_m2": 0.4126984126984868,
+        "maximum_sampled_curvature_rate_inv_m2": 0.42857142857142866,
+        "start_heading_rad": 3.4800090377347828,
+        "end_heading_rad": 3.884267846570205,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.16965317593902476,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          0.4042588088354222
+        ],
+        "geometric_curvature_error_inv_m": 0.0018555731099405282,
+        "maximum_tangent_error_rad": 0.00047543966161913765,
+        "geometric_minimum_radius_m": 4.998547953725982,
+        "lateral_displacement_m": 0.5408835964726216,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 2.721254915987007,
+          "curve_arc_length_m": 2.721294044177114,
+          "signed_heading_change_rad": 0.4042588088354222,
+          "absolute_heading_change_rad": 0.4042588088354222,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.2,
+          "minimum_radius_m": 5.0,
+          "maximum_curvature_rate_inv_m2": 0.4126984126984868,
+          "maximum_sampled_curvature_rate_inv_m2": 0.42857142857142866,
+          "start_heading_rad": 3.4800090377347828,
+          "end_heading_rad": 3.884267846570205,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 0.16965317593902476,
+          "direction_reversals": 0,
+          "turn_signs": [
+            1
+          ],
+          "lobe_heading_changes_rad": [
+            0.4042588088354222
+          ],
+          "geometric_curvature_error_inv_m": 0.0018555731099405282,
+          "maximum_tangent_error_rad": 0.00047543966161913765,
+          "geometric_minimum_radius_m": 4.998547953725982,
+          "lateral_displacement_m": 0.5408835964726216,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_026",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 218.47877043586513,
+      "s_end_m": 223.78359908548472,
+      "length_m": 5.304828649619594,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 5.30482828880178,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 5.30482828880178
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 5.304828649619676,
+        "curve_arc_length_m": 5.304828288801787,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 3.884267846570205,
+        "end_heading_rad": 3.884267846570205,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 7.412154576046474e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 0.00010167136460545941,
+        "maximum_tangent_error_rad": 8.382847367616867e-06,
+        "geometric_minimum_radius_m": 9835.611077716403,
+        "lateral_displacement_m": 6.504501204318558e-08,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 5.304828649619676,
+          "curve_arc_length_m": 5.304828288801787,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 3.884267846570205,
+          "end_heading_rad": 3.884267846570205,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 7.412154576046474e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 0.00010167136460545941,
+          "maximum_tangent_error_rad": 8.382847367616867e-06,
+          "geometric_minimum_radius_m": 9835.611077716403,
+          "lateral_displacement_m": 6.504501204318558e-08,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_027",
+      "type": "corner",
+      "direction": "left",
+      "s_start_m": 223.78359908548472,
+      "s_end_m": 228.19857967162253,
+      "length_m": 4.414980586137801,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 3.0,
+        "end_radius_m": 3.0,
+        "turn_angle_deg": 70,
+        "direction": "left",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "constant",
+        "body_radius_knots_m": [
+          3.0,
+          3.0
+        ],
+        "body_cell_length_m": 2.915191429188092,
+        "composition_role": "primary",
+        "inventory_name": "cluster_2_turn_1",
+        "inventory_index": 8,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 4.414980586137789,
+        "curve_arc_length_m": 4.4151914291880985,
+        "signed_heading_change_rad": 1.2217304763960315,
+        "absolute_heading_change_rad": 1.2217304763960315,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.3333333333333333,
+        "minimum_radius_m": 3.0,
+        "maximum_curvature_rate_inv_m2": 0.6621315192745271,
+        "maximum_sampled_curvature_rate_inv_m2": 0.6666666666666666,
+        "start_heading_rad": 3.884267846570205,
+        "end_heading_rad": 5.1059983229662365,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.7531768493175317,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          1.2217304763960315
+        ],
+        "geometric_curvature_error_inv_m": 0.011405335362207558,
+        "maximum_tangent_error_rad": 0.0005814835143433721,
+        "geometric_minimum_radius_m": 2.999011117402031,
+        "lateral_displacement_m": 2.3293198821667125,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "constant",
+        "achieved_body_radii_m": [
+          3.0,
+          3.0
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 3.0,
+          "end_radius_m": 3.0,
+          "turn_angle_deg": 70,
+          "direction": "left",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "constant",
+          "body_radius_knots_m": [
+            3.0,
+            3.0
+          ],
+          "body_cell_length_m": 2.915191429188092
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_028",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 228.19857967162253,
+      "s_end_m": 231.19857938143022,
+      "length_m": 2.999999709807696,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 3.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_2_turn_1_straight",
+        "inventory_index": 8,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 2.999999709807639,
+        "curve_arc_length_m": 3.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 5.1059983229662365,
+        "end_heading_rad": 5.1059983229662365,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 5.228220596677476e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.076813087465467e-05,
+        "maximum_tangent_error_rad": 7.967435514654605e-06,
+        "geometric_minimum_radius_m": 11017.082651849909,
+        "lateral_displacement_m": 4.071098245184146e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_029",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 231.19857938143022,
+      "s_end_m": 233.98567725153524,
+      "length_m": 2.787097870105015,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 2.787097864833362,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 2.787097864833362
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 2.7870978701049713,
+        "curve_arc_length_m": 2.787097864833356,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 5.1059983229662365,
+        "end_heading_rad": 5.1059983229662365,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 7.88529181338967e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.692008206803714e-05,
+        "maximum_tangent_error_rad": 8.011982491918492e-06,
+        "geometric_minimum_radius_m": 10317.779129592645,
+        "lateral_displacement_m": -6.568934319828301e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 2.7870978701049713,
+          "curve_arc_length_m": 2.787097864833356,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 5.1059983229662365,
+          "end_heading_rad": 5.1059983229662365,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 7.88529181338967e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.692008206803714e-05,
+          "maximum_tangent_error_rad": 8.011982491918492e-06,
+          "geometric_minimum_radius_m": 10317.779129592645,
+          "lateral_displacement_m": -6.568934319828301e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_030",
+      "type": "corner",
+      "direction": "right",
+      "s_start_m": 233.98567725153524,
+      "s_end_m": 236.52732076399334,
+      "length_m": 2.5416435124581085,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 1.6,
+        "end_radius_m": 2.2399999999999998,
+        "turn_angle_deg": 55,
+        "direction": "right",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "increasing_radius",
+        "body_radius_knots_m": [
+          1.6,
+          2.2399999999999998
+        ],
+        "body_cell_length_m": 1.041871365380845,
+        "composition_role": "primary",
+        "inventory_name": "cluster_2_turn_2",
+        "inventory_index": 9,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 2.541643512458136,
+        "curve_arc_length_m": 2.5418713653808425,
+        "signed_heading_change_rad": -0.959931088596881,
+        "absolute_heading_change_rad": 0.959931088596881,
+        "minimum_curvature_inv_m": -0.625,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": 1.6,
+        "maximum_curvature_rate_inv_m2": 1.2414965986397386,
+        "maximum_sampled_curvature_rate_inv_m2": 1.25,
+        "start_heading_rad": 5.1059983229662365,
+        "end_heading_rad": 4.146067234369355,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.3782722731712579,
+        "direction_reversals": 0,
+        "turn_signs": [
+          -1
+        ],
+        "lobe_heading_changes_rad": [
+          0.959931088596881
+        ],
+        "geometric_curvature_error_inv_m": 0.02122640881670884,
+        "maximum_tangent_error_rad": 0.0010893175785436035,
+        "geometric_minimum_radius_m": 1.6085246286521258,
+        "lateral_displacement_m": -1.1655379777735781,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "increasing_radius",
+        "achieved_body_radii_m": [
+          1.6,
+          2.240000000000003
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 1.6,
+          "end_radius_m": 2.2399999999999998,
+          "turn_angle_deg": 55,
+          "direction": "right",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "increasing_radius",
+          "body_radius_knots_m": [
+            1.6,
+            2.2399999999999998
+          ],
+          "body_cell_length_m": 1.041871365380845
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": -0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_031",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 236.52732076399334,
+      "s_end_m": 240.52732115421645,
+      "length_m": 4.000000390223107,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 4.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_2_turn_2_straight",
+        "inventory_index": 9,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 4.000000390223182,
+        "curve_arc_length_m": 4.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 4.146067234369355,
+        "end_heading_rad": 4.146067234369355,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 7.668086765831116e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.973392689231854e-05,
+        "maximum_tangent_error_rad": 7.147572510991088e-06,
+        "geometric_minimum_radius_m": 10026.678294535493,
+        "lateral_displacement_m": -8.554528352355817e-08,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_032",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 240.52732115421645,
+      "s_end_m": 243.0116877744278,
+      "length_m": 2.484366620211347,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 2.4843669606297225,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 2.4843669606297225
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 2.484366620211384,
+        "curve_arc_length_m": 2.4843669606297283,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 4.146067234369355,
+        "end_heading_rad": 4.146067234369355,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 9.495458353067837e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.863179014653781e-05,
+        "maximum_tangent_error_rad": 7.46660235659767e-06,
+        "geometric_minimum_radius_m": 10138.718951712164,
+        "lateral_displacement_m": 4.6868223702034584e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 2.484366620211384,
+          "curve_arc_length_m": 2.4843669606297283,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 4.146067234369355,
+          "end_heading_rad": 4.146067234369355,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 9.495458353067837e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.863179014653781e-05,
+          "maximum_tangent_error_rad": 7.46660235659767e-06,
+          "geometric_minimum_radius_m": 10138.718951712164,
+          "lateral_displacement_m": 4.6868223702034584e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_033",
+      "type": "corner",
+      "direction": "left",
+      "s_start_m": 243.0116877744278,
+      "s_end_m": 246.30311542629647,
+      "length_m": 3.2914276518686734,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 2.6325000000000003,
+        "end_radius_m": 1.9500000000000002,
+        "turn_angle_deg": 65,
+        "direction": "left",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "decreasing_radius",
+        "body_radius_knots_m": [
+          2.6325000000000003,
+          1.9500000000000002
+        ],
+        "body_cell_length_m": 1.7916821415479127,
+        "composition_role": "primary",
+        "inventory_name": "cluster_2_turn_3",
+        "inventory_index": 10,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.291427651868607,
+        "curve_arc_length_m": 3.291682141547909,
+        "signed_heading_change_rad": 1.1344640137963147,
+        "absolute_heading_change_rad": 1.1344640137963147,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.5128205128205128,
+        "minimum_radius_m": 1.9500000000000002,
+        "maximum_curvature_rate_inv_m2": 1.018663875806963,
+        "maximum_sampled_curvature_rate_inv_m2": 1.0256410256410255,
+        "start_heading_rad": 4.146067234369355,
+        "end_heading_rad": 5.28053124816567,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.5478735779678557,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          1.1344640137963147
+        ],
+        "geometric_curvature_error_inv_m": 0.017241736332529456,
+        "maximum_tangent_error_rad": 0.0008967644858597585,
+        "geometric_minimum_radius_m": 1.9576322303017706,
+        "lateral_displacement_m": 1.5551509357741966,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "decreasing_radius",
+        "achieved_body_radii_m": [
+          2.6325000000000003,
+          1.9500000000000035
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 2.6325000000000003,
+          "end_radius_m": 1.9500000000000002,
+          "turn_angle_deg": 65,
+          "direction": "left",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "decreasing_radius",
+          "body_radius_knots_m": [
+            2.6325000000000003,
+            1.9500000000000002
+          ],
+          "body_cell_length_m": 1.7916821415479127
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_034",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 246.30311542629647,
+      "s_end_m": 251.30311565964357,
+      "length_m": 5.0000002333470945,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 5.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_2_turn_3_straight",
+        "inventory_index": 10,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 5.000000233347153,
+        "curve_arc_length_m": 5.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 5.28053124816567,
+        "end_heading_rad": 5.28053124816567,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.036411546729691e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.744122553952997e-05,
+        "maximum_tangent_error_rad": 6.652101155889974e-06,
+        "geometric_minimum_radius_m": 10262.596703428364,
+        "lateral_displacement_m": 4.923909235898805e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_035",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 251.30311565964357,
+      "s_end_m": 256.5157697249536,
+      "length_m": 5.2126540653100335,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 5.2126539712797415,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 5.2126539712797415
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 5.212654065309996,
+        "curve_arc_length_m": 5.212653971279764,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 5.28053124816567,
+        "end_heading_rad": 5.28053124816567,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 1.1160276376335486e-06,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.83940561403357e-05,
+        "maximum_tangent_error_rad": 7.561161543744741e-06,
+        "geometric_minimum_radius_m": 10163.215535842308,
+        "lateral_displacement_m": -7.283236604926913e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 5.212654065309996,
+          "curve_arc_length_m": 5.212653971279764,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 5.28053124816567,
+          "end_heading_rad": 5.28053124816567,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 1.1160276376335486e-06,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.83940561403357e-05,
+          "maximum_tangent_error_rad": 7.561161543744741e-06,
+          "geometric_minimum_radius_m": 10163.215535842308,
+          "lateral_displacement_m": -7.283236604926913e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_036",
+      "type": "corner",
+      "direction": "right",
+      "s_start_m": 256.5157697249536,
+      "s_end_m": 258.87134832961596,
+      "length_m": 2.3555786046623552,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 2.3,
+        "end_radius_m": 2.3,
+        "turn_angle_deg": 40.0,
+        "direction": "right",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "constant",
+        "body_radius_knots_m": [
+          2.3,
+          2.3
+        ],
+        "body_cell_length_m": 0.855702911834783,
+        "composition_role": "primary",
+        "inventory_name": "cluster_2_turn_4",
+        "inventory_index": 11,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 2.355578604662294,
+        "curve_arc_length_m": 2.3557029118347828,
+        "signed_heading_change_rad": -0.698131700797731,
+        "absolute_heading_change_rad": 0.698131700797731,
+        "minimum_curvature_inv_m": -0.4347826086956522,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": 2.3,
+        "maximum_curvature_rate_inv_m2": 0.8636498077489255,
+        "maximum_sampled_curvature_rate_inv_m2": 0.8695652173913043,
+        "start_heading_rad": 5.28053124816567,
+        "end_heading_rad": 4.582399547367939,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.2611687279961269,
+        "direction_reversals": 0,
+        "turn_signs": [
+          -1
+        ],
+        "lobe_heading_changes_rad": [
+          0.698131700797731
+        ],
+        "geometric_curvature_error_inv_m": 0.014774083725615395,
+        "maximum_tangent_error_rad": 0.0007660390415986422,
+        "geometric_minimum_radius_m": 2.2993601291321677,
+        "lateral_displacement_m": -0.7804704780664038,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "constant",
+        "achieved_body_radii_m": [
+          2.3,
+          2.3000000000000003
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 2.3,
+          "end_radius_m": 2.3,
+          "turn_angle_deg": 40.0,
+          "direction": "right",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "constant",
+          "body_radius_knots_m": [
+            2.3,
+            2.3
+          ],
+          "body_cell_length_m": 0.855702911834783
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": -0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_037",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 258.87134832961596,
+      "s_end_m": 299.8713484914598,
+      "length_m": 41.00000016184384,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 41.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_2_turn_4_straight",
+        "inventory_index": 11,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 41.0000001618459,
+        "curve_arc_length_m": 41.0,
+        "signed_heading_change_rad": -8.881784197001252e-16,
+        "absolute_heading_change_rad": 8.881784197001252e-16,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 4.582399547367939,
+        "end_heading_rad": 4.582399547367938,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.818108797874307e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 7.801230372855176e-05,
+        "maximum_tangent_error_rad": 6.028610638498369e-06,
+        "geometric_minimum_radius_m": 12818.490830363846,
+        "lateral_displacement_m": 2.7987575901278205e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_038",
+      "type": "transition",
+      "direction": "left",
+      "s_start_m": 299.8713484914598,
+      "s_end_m": 303.2146794555434,
+      "length_m": 3.3433309640835773,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 3.3433851742769694,
+        "k_start_inv_m": 0,
+        "k_end_inv_m": 0,
+        "source_type": "sweeper",
+        "source_parameters": {
+          "radius_m": 5.0,
+          "turn_angle_rad": 0.528677034855394,
+          "direction": "left",
+          "entry_transition_m": 0.7,
+          "exit_transition_m": 0.7,
+          "end_radius_m": null
+        },
+        "connector_purpose": "supporting_turn",
+        "adjustable": true,
+        "composition_role": "supporting_turn",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 3.343330964083621,
+        "curve_arc_length_m": 3.343385174276989,
+        "signed_heading_change_rad": 0.5286770348553942,
+        "absolute_heading_change_rad": 0.5286770348553942,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.2,
+        "minimum_radius_m": 5.0,
+        "maximum_curvature_rate_inv_m2": 0.4126984126985873,
+        "maximum_sampled_curvature_rate_inv_m2": 0.42857142857142866,
+        "start_heading_rad": 4.582399547367938,
+        "end_heading_rad": 5.111076582223332,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.26241835041113887,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          0.5286770348553942
+        ],
+        "geometric_curvature_error_inv_m": 0.0018524715409205424,
+        "maximum_tangent_error_rad": 0.0004752912524599077,
+        "geometric_minimum_radius_m": 4.996663669494025,
+        "lateral_displacement_m": 0.8594818247428551,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 3.343330964083621,
+          "curve_arc_length_m": 3.343385174276989,
+          "signed_heading_change_rad": 0.5286770348553942,
+          "absolute_heading_change_rad": 0.5286770348553942,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.2,
+          "minimum_radius_m": 5.0,
+          "maximum_curvature_rate_inv_m2": 0.4126984126985873,
+          "maximum_sampled_curvature_rate_inv_m2": 0.42857142857142866,
+          "start_heading_rad": 4.582399547367938,
+          "end_heading_rad": 5.111076582223332,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 0.26241835041113887,
+          "direction_reversals": 0,
+          "turn_signs": [
+            1
+          ],
+          "lobe_heading_changes_rad": [
+            0.5286770348553942
+          ],
+          "geometric_curvature_error_inv_m": 0.0018524715409205424,
+          "maximum_tangent_error_rad": 0.0004752912524599077,
+          "geometric_minimum_radius_m": 4.996663669494025,
+          "lateral_displacement_m": 0.8594818247428551,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_039",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 303.2146794555434,
+      "s_end_m": 306.6193049165865,
+      "length_m": 3.4046254610431106,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 3.4046254537944773,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 3.4046254537944773
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 3.4046254610430715,
+        "curve_arc_length_m": 3.4046254537944947,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 5.111076582223332,
+        "end_heading_rad": 5.111076582223332,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 9.333285022214437e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.502843534589051e-05,
+        "maximum_tangent_error_rad": 7.96407692973468e-06,
+        "geometric_minimum_radius_m": 10523.166001419857,
+        "lateral_displacement_m": 4.819377585896234e-08,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 3.4046254610430715,
+          "curve_arc_length_m": 3.4046254537944947,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 5.111076582223332,
+          "end_heading_rad": 5.111076582223332,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 9.333285022214437e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.502843534589051e-05,
+          "maximum_tangent_error_rad": 7.96407692973468e-06,
+          "geometric_minimum_radius_m": 10523.166001419857,
+          "lateral_displacement_m": 4.819377585896234e-08,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_040",
+      "type": "corner",
+      "direction": "left",
+      "s_start_m": 306.6193049165865,
+      "s_end_m": 310.4971971888618,
+      "length_m": 3.8778922722752895,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 2.6325000000000003,
+        "end_radius_m": 1.9500000000000002,
+        "turn_angle_deg": 80,
+        "direction": "left",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "decreasing_radius",
+        "body_radius_knots_m": [
+          2.6325000000000003,
+          1.9500000000000002
+        ],
+        "body_cell_length_m": 2.378224174212815,
+        "composition_role": "primary",
+        "inventory_name": "cluster_4_turn_1",
+        "inventory_index": 12,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.8778922722753517,
+        "curve_arc_length_m": 3.8782241742127894,
+        "signed_heading_change_rad": 1.3962634015954638,
+        "absolute_heading_change_rad": 1.3962634015954638,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.5128205128205128,
+        "minimum_radius_m": 1.9500000000000002,
+        "maximum_curvature_rate_inv_m2": 1.0186638758075035,
+        "maximum_sampled_curvature_rate_inv_m2": 1.0256410256410255,
+        "start_heading_rad": 5.111076582223332,
+        "end_heading_rad": 6.507339983818796,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.7608771253677774,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          1.3962634015954638
+        ],
+        "geometric_curvature_error_inv_m": 0.017261490586575362,
+        "maximum_tangent_error_rad": 0.0008992326785082446,
+        "geometric_minimum_radius_m": 1.9540274023932092,
+        "lateral_displacement_m": 2.116682417773853,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "decreasing_radius",
+        "achieved_body_radii_m": [
+          2.6325000000000003,
+          1.9500000000000264
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 2.6325000000000003,
+          "end_radius_m": 1.9500000000000002,
+          "turn_angle_deg": 80,
+          "direction": "left",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "decreasing_radius",
+          "body_radius_knots_m": [
+            2.6325000000000003,
+            1.9500000000000002
+          ],
+          "body_cell_length_m": 2.378224174212815
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_041",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 310.4971971888618,
+      "s_end_m": 315.4971973307521,
+      "length_m": 5.000000141890325,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 5.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_4_turn_1_straight",
+        "inventory_index": 12,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 5.000000141890507,
+        "curve_arc_length_m": 5.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 6.507339983818796,
+        "end_heading_rad": 6.507339983818796,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.865793726522709e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.447877579530458e-05,
+        "maximum_tangent_error_rad": 7.372819210505602e-06,
+        "geometric_minimum_radius_m": 11837.292747033167,
+        "lateral_displacement_m": -3.722804169381533e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_042",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 315.4971973307521,
+      "s_end_m": 330.9483179446972,
+      "length_m": 15.45112061394508,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 15.451120898468623,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 15.451120898468623
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 15.451120613945852,
+        "curve_arc_length_m": 15.451120898468616,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 6.507339983818796,
+        "end_heading_rad": 6.507339983818796,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 6.011576929972631e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.345467970242601e-05,
+        "maximum_tangent_error_rad": 8.386074059419505e-06,
+        "geometric_minimum_radius_m": 11982.55153055162,
+        "lateral_displacement_m": -1.0945992823252482e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 15.451120613945852,
+          "curve_arc_length_m": 15.451120898468616,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 6.507339983818796,
+          "end_heading_rad": 6.507339983818796,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 6.011576929972631e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 8.345467970242601e-05,
+          "maximum_tangent_error_rad": 8.386074059419505e-06,
+          "geometric_minimum_radius_m": 11982.55153055162,
+          "lateral_displacement_m": -1.0945992823252482e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_043",
+      "type": "corner",
+      "direction": "right",
+      "s_start_m": 330.9483179446972,
+      "s_end_m": 333.3038970082075,
+      "length_m": 2.3555790635103335,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 2.3,
+        "end_radius_m": 2.3,
+        "turn_angle_deg": 40.0,
+        "direction": "right",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "constant",
+        "body_radius_knots_m": [
+          2.3,
+          2.3
+        ],
+        "body_cell_length_m": 0.855702911834783,
+        "composition_role": "primary",
+        "inventory_name": "cluster_4_turn_2",
+        "inventory_index": 13,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 2.3555790635104286,
+        "curve_arc_length_m": 2.3557029118347828,
+        "signed_heading_change_rad": -0.698131700797731,
+        "absolute_heading_change_rad": 0.698131700797731,
+        "minimum_curvature_inv_m": -0.4347826086956522,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": 2.3,
+        "maximum_curvature_rate_inv_m2": 0.8636498077489255,
+        "maximum_sampled_curvature_rate_inv_m2": 0.8695652173913043,
+        "start_heading_rad": 6.507339983818796,
+        "end_heading_rad": 5.809208283021065,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.26116888011044903,
+        "direction_reversals": 0,
+        "turn_signs": [
+          -1
+        ],
+        "lobe_heading_changes_rad": [
+          0.698131700797731
+        ],
+        "geometric_curvature_error_inv_m": 0.014667191926404533,
+        "maximum_tangent_error_rad": 0.0007664961732205774,
+        "geometric_minimum_radius_m": 2.299814165635182,
+        "lateral_displacement_m": -0.7804712111965787,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "constant",
+        "achieved_body_radii_m": [
+          2.3,
+          2.3000000000000003
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 2.3,
+          "end_radius_m": 2.3,
+          "turn_angle_deg": 40.0,
+          "direction": "right",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "constant",
+          "body_radius_knots_m": [
+            2.3,
+            2.3
+          ],
+          "body_cell_length_m": 0.855702911834783
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": -0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_044",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 333.3038970082075,
+      "s_end_m": 339.3038973976567,
+      "length_m": 6.000000389449212,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 6.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_4_turn_2_straight",
+        "inventory_index": 13,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 6.000000389449926,
+        "curve_arc_length_m": 6.0,
+        "signed_heading_change_rad": -8.881784197001252e-16,
+        "absolute_heading_change_rad": 8.881784197001252e-16,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 5.809208283021065,
+        "end_heading_rad": 5.809208283021064,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 1.002998435327115e-06,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.348484698892302e-05,
+        "maximum_tangent_error_rad": 6.095183817467889e-06,
+        "geometric_minimum_radius_m": 10696.920754638339,
+        "lateral_displacement_m": 8.558520248058699e-08,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_045",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 339.3038973976567,
+      "s_end_m": 347.1952175732499,
+      "length_m": 7.891320175593194,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 7.891319826145453,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 7.891319826145453
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 7.891320175592275,
+        "curve_arc_length_m": 7.891319826145434,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 5.809208283021064,
+        "end_heading_rad": 5.809208283021064,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.503663356092802e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.416597436112674e-05,
+        "maximum_tangent_error_rad": 9.033436009641557e-06,
+        "geometric_minimum_radius_m": 10619.547100580063,
+        "lateral_displacement_m": 3.3396652598938203e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 7.891320175592275,
+          "curve_arc_length_m": 7.891319826145434,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 5.809208283021064,
+          "end_heading_rad": 5.809208283021064,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 8.503663356092802e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.416597436112674e-05,
+          "maximum_tangent_error_rad": 9.033436009641557e-06,
+          "geometric_minimum_radius_m": 10619.547100580063,
+          "lateral_displacement_m": 3.3396652598938203e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_046",
+      "type": "corner",
+      "direction": "left",
+      "s_start_m": 347.1952175732499,
+      "s_end_m": 350.48884685508784,
+      "length_m": 3.293629281837923,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 2.65,
+        "end_radius_m": 2.65,
+        "turn_angle_deg": 55,
+        "direction": "left",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "constant",
+        "body_radius_knots_m": [
+          2.65,
+          2.65
+        ],
+        "body_cell_length_m": 1.7938173847817351,
+        "composition_role": "primary",
+        "inventory_name": "cluster_4_turn_3",
+        "inventory_index": 14,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.2936292818380233,
+        "curve_arc_length_m": 3.2938173847817325,
+        "signed_heading_change_rad": 0.9599310885968819,
+        "absolute_heading_change_rad": 0.9599310885968819,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.37735849056603776,
+        "minimum_radius_m": 2.65,
+        "maximum_curvature_rate_inv_m2": 0.7495828520085013,
+        "maximum_sampled_curvature_rate_inv_m2": 0.7547169811320756,
+        "start_heading_rad": 5.809208283021064,
+        "end_heading_rad": 6.769139371617946,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.4671424314645185,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          0.9599310885968819
+        ],
+        "geometric_curvature_error_inv_m": 0.012890862971006167,
+        "maximum_tangent_error_rad": 0.0006633069941492702,
+        "geometric_minimum_radius_m": 2.64950050219803,
+        "lateral_displacement_m": 1.4393688261635862,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "constant",
+        "achieved_body_radii_m": [
+          2.65,
+          2.6500000000000035
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 2.65,
+          "end_radius_m": 2.65,
+          "turn_angle_deg": 55,
+          "direction": "left",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "constant",
+          "body_radius_knots_m": [
+            2.65,
+            2.65
+          ],
+          "body_cell_length_m": 1.7938173847817351
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_047",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 350.48884685508784,
+      "s_end_m": 353.48884725051624,
+      "length_m": 3.000000395428401,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 3.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_4_turn_3_straight",
+        "inventory_index": 14,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.0000003954283403,
+        "curve_arc_length_m": 3.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 6.769139371617946,
+        "end_heading_rad": 6.769139371617946,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 7.980718939654752e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.383900623563029e-05,
+        "maximum_tangent_error_rad": 7.65762915413483e-06,
+        "geometric_minimum_radius_m": 10656.549340356334,
+        "lateral_displacement_m": -8.332912748709731e-07,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_048",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 353.48884725051624,
+      "s_end_m": 366.3675658584951,
+      "length_m": 12.87871860797884,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 12.878719160931077,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 12.878719160931077
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 12.87871860797946,
+        "curve_arc_length_m": 12.878719160931098,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 6.769139371617946,
+        "end_heading_rad": 6.769139371617946,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 9.085801414923258e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 9.502676971928081e-05,
+        "maximum_tangent_error_rad": 9.153529055371688e-06,
+        "geometric_minimum_radius_m": 10523.350451184508,
+        "lateral_displacement_m": 3.9178665112160616e-07,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 12.87871860797946,
+          "curve_arc_length_m": 12.878719160931098,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 6.769139371617946,
+          "end_heading_rad": 6.769139371617946,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 9.085801414923258e-07,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 9.502676971928081e-05,
+          "maximum_tangent_error_rad": 9.153529055371688e-06,
+          "geometric_minimum_radius_m": 10523.350451184508,
+          "lateral_displacement_m": 3.9178665112160616e-07,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_049",
+      "type": "corner",
+      "direction": "right",
+      "s_start_m": 366.3675658584951,
+      "s_end_m": 369.56093621527504,
+      "length_m": 3.193370356779951,
+      "wraps_seam": false,
+      "requested": {
+        "primitive_version": "technical_corners.v1",
+        "radius_m": 3.0,
+        "end_radius_m": 4.199999999999999,
+        "turn_angle_deg": 40,
+        "direction": "right",
+        "transition_m": 0.75,
+        "apex_radii_m": null,
+        "kind": "corner",
+        "profile": "increasing_radius",
+        "body_radius_knots_m": [
+          3.0,
+          4.199999999999999
+        ],
+        "body_cell_length_m": 1.6934609527920612,
+        "composition_role": "primary",
+        "inventory_name": "cluster_4_turn_4",
+        "inventory_index": 15,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 3.193370356779933,
+        "curve_arc_length_m": 3.1934609527920657,
+        "signed_heading_change_rad": -0.6981317007977319,
+        "absolute_heading_change_rad": 0.6981317007977319,
+        "minimum_curvature_inv_m": -0.3333333333333333,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": 3.0,
+        "maximum_curvature_rate_inv_m2": 0.6621315192741758,
+        "maximum_sampled_curvature_rate_inv_m2": 0.6666666666666666,
+        "start_heading_rad": 6.769139371617946,
+        "end_heading_rad": 6.071007670820214,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.33628840799728305,
+        "direction_reversals": 0,
+        "turn_signs": [
+          -1
+        ],
+        "lobe_heading_changes_rad": [
+          0.6981317007977319
+        ],
+        "geometric_curvature_error_inv_m": 0.011172415053551488,
+        "maximum_tangent_error_rad": 0.0005865254792347903,
+        "geometric_minimum_radius_m": 3.0124890547134613,
+        "lateral_displacement_m": -1.1213188916040169,
+        "corridor_width_m": null,
+        "classification_version": "technical_corners.v1",
+        "profile": "increasing_radius",
+        "achieved_body_radii_m": [
+          3.0,
+          4.199999999999998
+        ],
+        "requested_geometry": {
+          "primitive_version": "technical_corners.v1",
+          "radius_m": 3.0,
+          "end_radius_m": 4.199999999999999,
+          "turn_angle_deg": 40,
+          "direction": "right",
+          "transition_m": 0.75,
+          "apex_radii_m": null,
+          "kind": "corner",
+          "profile": "increasing_radius",
+          "body_radius_knots_m": [
+            3.0,
+            4.199999999999999
+          ],
+          "body_cell_length_m": 1.6934609527920612
+        },
+        "classification_tolerances": {
+          "angle_rad": 0.005,
+          "curvature_inv_m": 0.002,
+          "radius_relative": 0.01,
+          "minimum_apex_contrast_inv_m": 0.03
+        },
+        "start_curvature_rate_inv_m2": -0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_050",
+      "type": "straight",
+      "direction": "none",
+      "s_start_m": 369.56093621527504,
+      "s_end_m": 410.56093569116524,
+      "length_m": 40.999999475890206,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 41.0,
+        "composition_role": "primary",
+        "inventory_name": "cluster_4_turn_4_straight",
+        "inventory_index": 15,
+        "adjustable_connector": false
+      },
+      "measured": {
+        "length_m": 40.99999947589162,
+        "curve_arc_length_m": 41.0,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 6.071007670820214,
+        "end_heading_rad": 6.071007670820214,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 8.245430595352638e-07,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 8.267269131136411e-05,
+        "maximum_tangent_error_rad": 8.645450508137239e-06,
+        "geometric_minimum_radius_m": 12095.892659811609,
+        "lateral_displacement_m": 7.382168476510742e-08,
+        "corridor_width_m": null,
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_051",
+      "type": "transition",
+      "direction": "left",
+      "s_start_m": 410.56093569116524,
+      "s_end_m": 412.32180696475,
+      "length_m": 1.760871273584769,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 1.7608881817968822,
+        "k_start_inv_m": 0,
+        "k_end_inv_m": 0,
+        "source_type": "sweeper",
+        "source_parameters": {
+          "radius_m": 5.0,
+          "turn_angle_rad": 0.21217763635937645,
+          "direction": "left",
+          "entry_transition_m": 0.7,
+          "exit_transition_m": 0.7,
+          "end_radius_m": null
+        },
+        "connector_purpose": "supporting_turn",
+        "adjustable": true,
+        "composition_role": "supporting_turn",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 1.7608712735848524,
+        "curve_arc_length_m": 1.7608881817968722,
+        "signed_heading_change_rad": 0.21217763635937725,
+        "absolute_heading_change_rad": 0.21217763635937725,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.2,
+        "minimum_radius_m": 5.0,
+        "maximum_curvature_rate_inv_m2": 0.4126984126985873,
+        "maximum_sampled_curvature_rate_inv_m2": 0.42857142857142866,
+        "start_heading_rad": 6.071007670820214,
+        "end_heading_rad": 6.283185307179592,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.06273365896487675,
+        "direction_reversals": 0,
+        "turn_signs": [
+          1
+        ],
+        "lobe_heading_changes_rad": [
+          0.21217763635937725
+        ],
+        "geometric_curvature_error_inv_m": 0.0018836020402225873,
+        "maximum_tangent_error_rad": 0.00047332214588877646,
+        "geometric_minimum_radius_m": 4.996489741587949,
+        "lateral_displacement_m": 0.18588234222306524,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 1.7608712735848524,
+          "curve_arc_length_m": 1.7608881817968722,
+          "signed_heading_change_rad": 0.21217763635937725,
+          "absolute_heading_change_rad": 0.21217763635937725,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.2,
+          "minimum_radius_m": 5.0,
+          "maximum_curvature_rate_inv_m2": 0.4126984126985873,
+          "maximum_sampled_curvature_rate_inv_m2": 0.42857142857142866,
+          "start_heading_rad": 6.071007670820214,
+          "end_heading_rad": 6.283185307179592,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 0.06273365896487675,
+          "direction_reversals": 0,
+          "turn_signs": [
+            1
+          ],
+          "lobe_heading_changes_rad": [
+            0.21217763635937725
+          ],
+          "geometric_curvature_error_inv_m": 0.0018836020402225873,
+          "maximum_tangent_error_rad": 0.00047332214588877646,
+          "geometric_minimum_radius_m": 4.996489741587949,
+          "lateral_displacement_m": 0.18588234222306524,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": -0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    },
+    {
+      "id": "maneuver_052",
+      "type": "transition",
+      "direction": "none",
+      "s_start_m": 412.32180696475,
+      "s_end_m": 424.6972639647484,
+      "length_m": 12.375456999998391,
+      "wraps_seam": false,
+      "requested": {
+        "length_m": 12.375456757537775,
+        "k_start_inv_m": 0.0,
+        "k_end_inv_m": 0.0,
+        "source_type": "straight",
+        "source_parameters": {
+          "length_m": 12.375456757537775
+        },
+        "connector_purpose": "distributed_gap",
+        "adjustable": true,
+        "composition_role": "distributed_gap",
+        "inventory_name": null,
+        "inventory_index": null,
+        "adjustable_connector": true
+      },
+      "measured": {
+        "length_m": 12.375457,
+        "curve_arc_length_m": 12.37545675753779,
+        "signed_heading_change_rad": 0.0,
+        "absolute_heading_change_rad": 0.0,
+        "minimum_curvature_inv_m": 0.0,
+        "maximum_curvature_inv_m": 0.0,
+        "minimum_radius_m": null,
+        "maximum_curvature_rate_inv_m2": 0.0,
+        "maximum_sampled_curvature_rate_inv_m2": 0.0,
+        "start_heading_rad": 6.283185307179592,
+        "end_heading_rad": 6.283185307179592,
+        "start_curvature_inv_m": 0.0,
+        "end_curvature_inv_m": 0.0,
+        "straightness_deviation_m": 0.0,
+        "direction_reversals": 0,
+        "turn_signs": [],
+        "lobe_heading_changes_rad": [],
+        "geometric_curvature_error_inv_m": 0.0,
+        "maximum_tangent_error_rad": 5.084141158371281e-15,
+        "geometric_minimum_radius_m": null,
+        "lateral_displacement_m": -6.291857028735399e-14,
+        "corridor_width_m": null,
+        "source_primitive_acceptance": {
+          "length_m": 12.375457,
+          "curve_arc_length_m": 12.37545675753779,
+          "signed_heading_change_rad": 0.0,
+          "absolute_heading_change_rad": 0.0,
+          "minimum_curvature_inv_m": 0.0,
+          "maximum_curvature_inv_m": 0.0,
+          "minimum_radius_m": null,
+          "maximum_curvature_rate_inv_m2": 0.0,
+          "maximum_sampled_curvature_rate_inv_m2": 0.0,
+          "start_heading_rad": 6.283185307179592,
+          "end_heading_rad": 6.283185307179592,
+          "start_curvature_inv_m": 0.0,
+          "end_curvature_inv_m": 0.0,
+          "straightness_deviation_m": 0.0,
+          "direction_reversals": 0,
+          "turn_signs": [],
+          "lobe_heading_changes_rad": [],
+          "geometric_curvature_error_inv_m": 0.0,
+          "maximum_tangent_error_rad": 5.084141158371281e-15,
+          "geometric_minimum_radius_m": null,
+          "lateral_displacement_m": -6.291857028735399e-14,
+          "corridor_width_m": null
+        },
+        "start_curvature_rate_inv_m2": 0.0,
+        "end_curvature_rate_inv_m2": 0.0
+      },
+      "difficulty": {
+        "label": "unrated"
+      }
+    }
+  ],
+  "artifacts": {
+    "map": "research_8e4608b4182abbcec0e54240.yaml",
+    "image": "research_8e4608b4182abbcec0e54240.png",
+    "centerline": "research_8e4608b4182abbcec0e54240_centerline.csv",
+    "walls": "research_8e4608b4182abbcec0e54240_walls.csv",
+    "metadata": "research_8e4608b4182abbcec0e54240_metadata.json"
+  }
+}

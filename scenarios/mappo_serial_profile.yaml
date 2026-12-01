@@ -1,0 +1,20 @@
+# @package _global_
+defaults:
+- mappo_2v2_completion_scratch
+- override /training: null
+- override /algorithm: mappo_profile
+- override /execution: serial_profile
+- override /simulation: serial_profile
+- override /maps: solo_pretrain
+- override /controllers: hybrid_pp_ftg
+- _self_
+experiment:
+  name: mappo_serial_profile
+environment:
+  render: false
+evaluation:
+  enabled: false
+wandb:
+  enabled: false
+logging:
+  physics_episodes: false

@@ -1,0 +1,21 @@
+name: Hierarchical categorical K20 control
+experiment_id: hierarchical-categorical-k20
+algorithm: ppo
+scenario: scenarios/ppo_hierarchical_continual_k20.yaml
+continual: true
+total_steps: 57344000
+seeds: [42]
+sweep_seed: 2026
+search:
+  method: grid
+  parameters:
+    algorithm.params.n_steps:
+      type: choice
+      values: [1536]
+max_concurrent_trials: 1
+resources_per_trial: {cpu: 38, gpu: 1}
+evaluation: {seed: 10042, episodes: 10, max_steps: 8000}
+wandb:
+  mode: online
+  group: hierarchical-continual
+  tags: [categorical, K20]

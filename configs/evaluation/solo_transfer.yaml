@@ -1,0 +1,7 @@
+defaults:
+- solo_pretrain
+- _self_
+
+every_steps: 409600
+episodes: 8
+selection_strategy: lap_time

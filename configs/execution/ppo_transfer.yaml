@@ -1,0 +1,8 @@
+experiment:
+  total_steps: 4096000
+  seed: 42
+  torch_threads: 1
+params:
+  device: cuda
+  collection_device: null
+checkpoint_every_steps: 409600

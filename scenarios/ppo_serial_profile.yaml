@@ -1,0 +1,18 @@
+# @package _global_
+defaults:
+- ppo_lap_completion_pretrain
+- override /training: null
+- override /algorithm: ppo_profile
+- override /execution: serial_profile
+- override /simulation: serial_profile
+- _self_
+experiment:
+  name: ppo_serial_profile
+environment:
+  render: false
+evaluation:
+  enabled: false
+wandb:
+  enabled: false
+logging:
+  physics_episodes: false

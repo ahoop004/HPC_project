@@ -1,0 +1,24 @@
+name: Hierarchical composition H2-E
+experiment_id: hierarchical-composition-e
+algorithm: ppo
+scenario: scenarios/ppo_hierarchical_composition.yaml
+continual: true
+total_steps: 57344000
+seeds: [42]
+sweep_seed: 2026
+search:
+  method: grid
+  parameters:
+    algorithm.params.n_steps:
+      type: choice
+      values: [6144]
+max_concurrent_trials: 1
+resources_per_trial: {cpu: 30, gpu: 1}
+fixed_overrides:
+- composition_distribution=positive_gaussian
+- composition_schedule=k5
+evaluation: {seed: 10042, episodes: 10, max_steps: 8000}
+wandb:
+  mode: online
+  group: hierarchical-composition
+  tags: [positive_gaussian, independent-positive, K5, H2-E]

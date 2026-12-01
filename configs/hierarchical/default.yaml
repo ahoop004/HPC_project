@@ -1,0 +1,40 @@
+defaults:
+- bank@bank
+- _self_
+enabled: true
+interval: 5
+gamma: ${algorithm.params.gamma}
+composition:
+  distribution: categorical
+  # Optional compatibility assertions for legacy overrides.
+  sampled_action: null
+  coefficient_constraint: null
+  # Defaults to categorical_bank or shared_residual by distribution.
+  # Continuous distributions also support action_mixture.
+  backend: null
+  entropy_convention: null
+  coefficient_bound: 1.0
+  initial_concentration: 0.3
+  initial_mean: null
+  initial_std: null
+  temperature: 1.0
+  inference_strategy: representative
+  inference_samples: 32
+  inference_top_k: null
+  inference_temperature: null
+  # Sample layer influence every N high-level decisions. Zero disables sampling.
+  influence_every: 0
+dwell_time_scale_seconds: 1.0
+preview:
+  enabled: false
+  samples: 20
+  spacing_m: 0.6
+  curvature_scale: 1.0
+  width_scale: 1.0
+selector:
+  type: learned
+  skill: 0
+  anticipation: 1.0
+  fallback: 0
+  sequence: [0, 1]
+record_trajectory: false

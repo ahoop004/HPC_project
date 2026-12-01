@@ -1,0 +1,6 @@
+mode: full_finetune
+checkpoint: ${paths.pretrained_checkpoint}
+load_scope: ${algorithm.transfer_scope}
+actor_sharing: independent
+observation_extension: ${algorithm.observation_extension}
+lora: null
