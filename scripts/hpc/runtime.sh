@@ -5,6 +5,29 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo"
 runtime="${MARL_RUNTIME:-native}"
 export MARL_RUNTIME="$runtime"
+if [[ "${1:-}" == --application-revision ]]; then
+    launcher_revision="$(git rev-parse HEAD)"
+    application_revision="${MARL_SIF_REVISION:-$launcher_revision}"
+    if [[ "$application_revision" != "$launcher_revision" ]]; then
+        [[ "$runtime" == apptainer && "$application_revision" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ &&
+           "${MARL_CONTAINER_DIGEST:-}" =~ ^(sha256:)?[0-9a-f]{64}$ ]] || {
+            echo 'SIF reuse requires Apptainer, a full application commit, and the original SIF SHA-256' >&2; exit 2;
+        }
+        checkout_changes="$(git status --porcelain --untracked-files=all)"
+        [[ "$(git rev-parse --verify "${application_revision}^{commit}")" == "$application_revision" &&
+           -z "$checkout_changes" ]] || {
+            echo 'SIF reuse requires the original application commit and a clean checkout' >&2; exit 2;
+        }
+        # Only these host-side entry points are absent from the image and may differ.
+        git diff --quiet --no-ext-diff --no-textconv "$application_revision" "$launcher_revision" -- . \
+            ':(exclude)scripts/hpc/runtime.sh' ':(exclude)scripts/hpc/ray_tune.sbatch' \
+            ':(exclude)scripts/hpc/submit_ppo_matrix.py' || {
+            echo 'The source differs beyond the host launchers. Rebuild the SIF.' >&2; exit 2;
+        }
+    fi
+    printf '%s\n' "$application_revision"
+    exit
+fi
 scratch="${MARL_SCRATCH:-${SLURM_TMPDIR:-/tmp}/hp-$(id -u)-${SLURM_JOB_ID:-local}${SLURM_RESTART_COUNT:+-$SLURM_RESTART_COUNT}}"
 [[ "$scratch" == /* ]] || { echo 'MARL_SCRATCH must be an absolute node-local path' >&2; exit 2; }
 (umask 077; mkdir -p "$scratch"/{cache,config,numba,spill,tmp,home})

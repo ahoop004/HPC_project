@@ -229,6 +229,8 @@ def launch(args, row, path, out):
                MARL_RAY_TRANSFERS=str(args.transfer_repeats if row["validation"] else 0))
     if args.runtime == "apptainer" and os.getenv("MARL_CONTAINER_DIGEST"):
         env["MARL_CONTAINER_DIGEST"] = os.environ["MARL_CONTAINER_DIGEST"]
+    if args.runtime == "apptainer" and os.getenv("MARL_SIF_REVISION"):
+        env["MARL_SIF_REVISION"] = os.environ["MARL_SIF_REVISION"]
     command.append("scripts/hpc/ray_tune.sbatch")
     if path is not None:
         env["MARL_EXPECTED_BENCHMARK_SPEC_SHA"] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -253,6 +255,12 @@ def main():
             raise ValueError("sbatch unavailable")
         if subprocess.check_output(["git", "status", "--porcelain"], text=True).strip():
             raise ValueError("Submit from a clean source checkout")
+    if not args.plan_only:
+        result = subprocess.run([*RUNTIME, "--application-revision"], capture_output=True, text=True,
+                                env={**os.environ, "MARL_RUNTIME": args.runtime})
+        if result.returncode:
+            raise ValueError(result.stderr.strip() or "Could not determine the expected application revision")
+        application_revision = result.stdout.strip()
     if args.runtime == "apptainer" and not args.plan_only:
         image = os.getenv("MARL_SIF")
         if not image:
@@ -262,7 +270,6 @@ def main():
         if os.getenv("MARL_CONTAINER_DIGEST", digest).removeprefix("sha256:") != digest:
             raise ValueError("SIF digest differs from MARL_CONTAINER_DIGEST")
         os.environ["MARL_CONTAINER_DIGEST"] = "sha256:" + digest
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() if not args.plan_only else None
     rows = list(profiles(args, json.loads(args.config.read_text())))
     out = args.output_root.resolve() / args.tag
     out.mkdir(parents=True, exist_ok=False)
@@ -299,8 +306,8 @@ def main():
                            software=json.dumps(identity, sort_keys=True))
                 if row["learner"] == "cuda" and identity["cuda_build"] is None:
                     row.update(preflight_status="failed", failure_reason="The runtime uses a CPU-only PyTorch build")
-                if identity["revision"] != revision:
-                    row.update(preflight_status="failed", failure_reason="Runtime and checkout revisions differ")
+                if identity["revision"] != application_revision:
+                    row.update(preflight_status="failed", failure_reason="Runtime and expected application revisions differ")
                 if not row["native"] and identity["versions"]["ray"] is None:
                     row.update(preflight_status="failed", failure_reason="Ray Tune is missing from the runtime")
                 spec = specification(args, row)

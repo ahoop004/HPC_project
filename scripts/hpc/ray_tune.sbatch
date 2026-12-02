@@ -7,6 +7,7 @@
 set -Eeuo pipefail
 umask 077
 batch_started="$(date +%s)"
+launcher_script="$(realpath "${BASH_SOURCE[0]}")"
 
 REPO="${RAY_TUNE_REPO:-$PWD}"
 RESTORE="${RESTORE:-0}"
@@ -23,10 +24,14 @@ default_scratch="/tmp/hp-$(id -u)-${SLURM_JOB_ID:?Run with sbatch}-${SLURM_RESTA
 export MARL_SCRATCH="${MARL_SCRATCH:-$default_scratch}"
 export MARL_RUNTIME="${MARL_RUNTIME:-apptainer}"
 revision_cmd='from core.provenance import source_revision; from pathlib import Path; print(source_revision(Path.cwd(), require_clean=True)["commit"])'
-revision="$(git rev-parse HEAD)"
+launcher_revision="$(git rev-parse HEAD)"
 [[ -z "$(git status --porcelain --untracked-files=all -- src configs scenarios scripts run.py Dockerfile .dockerignore pyproject.toml requirements.txt)" ]] || {
   echo "Use a clean source checkout" >&2; exit 2;
 }
+cmp -s "$launcher_script" "$REPO/scripts/hpc/ray_tune.sbatch" || {
+  echo "The submitted batch script differs from the clean checkout. Resubmit it from this revision." >&2; exit 2;
+}
+application_revision="$("${runtime[@]}" --application-revision)"
 if [[ -n "${MARL_SIF:-}" && "$MARL_RUNTIME" == apptainer ]]; then
   actual_sif="$(sha256sum "$MARL_SIF")"; actual_sif="${actual_sif%% *}"
   [[ -z "${MARL_CONTAINER_DIGEST:-}" || "${MARL_CONTAINER_DIGEST#sha256:}" == "$actual_sif" ]] || {
@@ -36,7 +41,7 @@ if [[ -n "${MARL_SIF:-}" && "$MARL_RUNTIME" == apptainer ]]; then
 fi
 runtime_entered="$(date +%s%N)"
 runtime_revision="$("${runtime[@]}" "$python_exec" -c "import sys; sys.path.insert(0, 'src'); $revision_cmd")"
-[[ "$runtime_revision" == "$revision" ]] || { echo "Runtime and launcher revisions differ" >&2; exit 2; }
+[[ "$runtime_revision" == "$application_revision" ]] || { echo "Runtime and expected application revisions differ" >&2; exit 2; }
 runtime_entry_seconds="$(awk -v ns="$(( $(date +%s%N) - runtime_entered ))" 'BEGIN { printf "%.6f", ns / 1e9 }')"
 
 start_allocation() {
@@ -49,6 +54,8 @@ start_allocation() {
   printf 'batch_started_unix\t%s\nslurm_submit_time\t%s\nslurm_start_time\t%s\n' \
     "$batch_started" "$submitted" "$started" > "$RAY_TUNE_ALLOCATION_DIR/allocation_timing.tsv"
   printf 'runtime_entry_seconds\t%s\n' "$runtime_entry_seconds" >> "$RAY_TUNE_ALLOCATION_DIR/allocation_timing.tsv"
+  printf 'launcher_revision\t%s\napplication_revision\t%s\n' \
+    "$launcher_revision" "$runtime_revision" >> "$RAY_TUNE_ALLOCATION_DIR/allocation_timing.tsv"
   printf 'slurm_job_id\t%s\nslurm_partition\t%s\nslurm_nodelist\t%s\n' \
     "$SLURM_JOB_ID" "${SLURM_JOB_PARTITION:-}" "${SLURM_JOB_NODELIST:-}" >> "$RAY_TUNE_ALLOCATION_DIR/allocation_timing.tsv"
 }
@@ -182,11 +189,11 @@ printf 'node\tcpus\tgpus\tapplication_memory_bytes\tobject_store_bytes\tcpu_affi
 CPUS_PER_NODE=""
 GPUS_PER_NODE=""
 declare -a APP_MEMORY OBJECT_MEMORY
-probe=(--node)
+probe=()
 if [[ "${MARL_NATIVE_BENCHMARK:-0}" == 1 ]]; then probe+=(--native); fi
 for i in "${!NODES[@]}"; do
   node="${NODES[i]}"
-  HPC_VERIFY_SIF=1 run_on "$node" "$python_exec" scripts/hpc/validate_cluster.py "${probe[@]}" "$ATTEMPT_ROOT/hardware_${i}.json" > "$ATTEMPT_ROOT/node_resources.tmp" &
+  HPC_VERIFY_SIF=1 run_on "$node" "$python_exec" scripts/hpc/validate_cluster.py "${probe[@]}" --node "$ATTEMPT_ROOT/hardware_${i}.json" > "$ATTEMPT_ROOT/node_resources.tmp" &
   pending_step="$!"
   wait "$pending_step"
   pending_step=""
@@ -210,7 +217,7 @@ if [[ "$NODE_COUNT" != "${RAY_TUNE_FIXED_NODES:-$NODE_COUNT}" ||
 fi
 export RAY_EXPECTED_NODES="$NODE_COUNT" RAY_EXPECTED_GPUS="$(( NODE_COUNT * GPUS_PER_NODE ))"
 export RAY_EXPECTED_CPUS_PER_NODE="$CPUS_PER_NODE" RAY_EXPECTED_GPUS_PER_NODE="$GPUS_PER_NODE"
-echo "Git=$revision job=$SLURM_JOB_ID partition=${SLURM_JOB_PARTITION:-unknown} account=${SLURM_JOB_ACCOUNT:-unknown} qos=${SLURM_JOB_QOS:-${SBATCH_QOS:-unknown}}"
+echo "Launcher Git=$launcher_revision Application Git=$runtime_revision job=$SLURM_JOB_ID partition=${SLURM_JOB_PARTITION:-unknown} account=${SLURM_JOB_ACCOUNT:-unknown} qos=${SLURM_JOB_QOS:-${SBATCH_QOS:-unknown}}"
 echo "Requested CPUs/task=$REQUESTED_CPUS allocated CPUs/node=${SLURM_JOB_CPUS_PER_NODE:-unknown}"
 echo "Benchmark=$SWEEP_SPEC outputs=$RAY_TUNE_JOB_ROOT"
 cat "$allocation"
